@@ -9,7 +9,7 @@ import {
   depleteFacilities,
   expandHazards,
 } from '@/lib/simulationHelpers';
-import {
+import type {
   AgentId,
   AgentState,
   AutonomyLevel,

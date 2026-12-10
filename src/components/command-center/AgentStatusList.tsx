@@ -2,7 +2,7 @@
 
 import { Bot } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
-import { AgentState, AgentStatus } from '@/types/swarm';
+import type { AgentState, AgentStatus } from '@/types/swarm';
 
 function statusMarker(status: AgentStatus): string {
   switch (status) {

@@ -1,6 +1,6 @@
 import { openDB } from 'idb';
 import { SwarmError } from '@/lib/errors';
-import { SOSCategory } from '@/types/swarm';
+import type { SOSCategory } from '@/types/swarm';
 
 export interface QueuedOfflineSOS {
   localId: string;

@@ -17,6 +17,8 @@ import { useSwarmStore } from '@/store/useSwarmStore';
 
 type MobileTab = 'map' | 'agents' | 'orders' | 'fleet';
 
+const MOBILE_TABS: readonly MobileTab[] = ['map', 'agents', 'orders', 'fleet'];
+
 /**
  * Primary multi-agent operations Command Center dashboard.
  */
@@ -96,7 +98,7 @@ export default function CommandCenterPage() {
       />
 
       <div className="lg:hidden grid grid-cols-4 gap-1.5 rounded-xl glass-panel p-1.5">
-        {(['map', 'agents', 'orders', 'fleet'] as MobileTab[]).map((tab) => (
+        {MOBILE_TABS.map((tab) => (
           <button
             key={tab}
             type="button"

@@ -1,4 +1,4 @@
-import { DisasterType, VehicleType } from '@/types/swarm';
+import type { DisasterType, VehicleType } from '@/types/swarm';
 
 /**
  * Returns the map polygon stroke/fill color for a given disaster type.

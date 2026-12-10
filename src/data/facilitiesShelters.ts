@@ -1,4 +1,4 @@
-import { Facility } from '@/types/swarm';
+import type { Facility } from '@/types/swarm';
 
 /** 10 emergency relief shelters across the sector grid. */
 export const SHELTER_FACILITIES: Facility[] = [

@@ -2,7 +2,7 @@
 
 import { Badge, Card } from '@/components/ui/primitives';
 import { describeUrgency } from '@/lib/urgency';
-import { HazardPolygon, SOSRequest, Vehicle } from '@/types/swarm';
+import type { HazardPolygon, SOSRequest, Vehicle } from '@/types/swarm';
 
 interface MapAccessibleTableProps {
   hazards: HazardPolygon[];

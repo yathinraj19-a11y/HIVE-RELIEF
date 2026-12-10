@@ -3,7 +3,7 @@ import L from 'leaflet';
 import { REGION_CONFIG } from '@/config/region';
 import { renderSwarmMapOverlays } from '@/lib/mapOverlays';
 import { useSwarmStore } from '@/store/useSwarmStore';
-import { LatLng, ThemeMode } from '@/types/swarm';
+import type { LatLng, ThemeMode } from '@/types/swarm';
 
 function createBaseTileLayer(theme: ThemeMode): L.TileLayer {
   return L.tileLayer(

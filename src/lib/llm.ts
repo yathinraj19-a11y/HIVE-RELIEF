@@ -1,6 +1,7 @@
 import { DETERMINISTIC_MODEL_ID, GEMINI_MODEL_ID } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errors';
-import { AgentId } from '@/types/swarm';
+import { agentReasonResponseSchema } from '@/lib/parsers';
+import type { AgentId } from '@/types/swarm';
 
 export interface ReasoningInput {
   agentId: AgentId;
@@ -35,16 +36,12 @@ export async function generateAgentReasoning(input: ReasoningInput): Promise<Rea
       }),
     });
     if (res.ok) {
-      const data = (await res.json()) as {
-        llmAvailable?: boolean;
-        reasoning?: string | null;
-        model?: string;
-      };
-      if (data.llmAvailable && data.reasoning) {
+      const parsed = agentReasonResponseSchema.safeParse(await res.json());
+      if (parsed.success && parsed.data.llmAvailable && parsed.data.reasoning) {
         return {
-          text: data.reasoning,
+          text: parsed.data.reasoning,
           llmPowered: true,
-          modelUsed: data.model ?? GEMINI_MODEL_ID,
+          modelUsed: parsed.data.model ?? GEMINI_MODEL_ID,
         };
       }
     }

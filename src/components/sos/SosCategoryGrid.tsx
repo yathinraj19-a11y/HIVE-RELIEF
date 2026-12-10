@@ -1,7 +1,8 @@
 'use client';
 
 import { Droplets, HeartPulse, Home, LifeBuoy, Utensils } from 'lucide-react';
-import { SOSCategory } from '@/types/swarm';
+import { SOS_CATEGORIES } from '@/lib/parsers';
+import type { SOSCategory } from '@/types/swarm';
 
 const CATEGORY_ICONS: Record<SOSCategory, React.ComponentType<{ className?: string }>> = {
   water: Droplets,
@@ -33,7 +34,7 @@ export function SosCategoryGrid({
         {label}
       </span>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {(Object.keys(CATEGORY_ICONS) as SOSCategory[]).map((cat) => {
+        {SOS_CATEGORIES.map((cat) => {
           const Icon = CATEGORY_ICONS[cat];
           const active = selected === cat;
           return (

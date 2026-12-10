@@ -1,6 +1,7 @@
-import { formatSimulationTime, SwarmAgent } from '@/lib/agents/clock';
+import type { SwarmAgent } from '@/lib/agents/clock';
+import { formatSimulationTime } from '@/lib/agents/clock';
 import { LOW_FUEL_ALERT_PCT } from '@/lib/constants';
-import { AgentState, SwarmDebateMessage, Vehicle } from '@/types/swarm';
+import type { AgentState, SwarmDebateMessage, Vehicle } from '@/types/swarm';
 
 /**
  * Fleet Tracker Agent: monitors readiness, active missions, and low-fuel warnings

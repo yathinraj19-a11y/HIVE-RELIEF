@@ -1,7 +1,36 @@
 import { NextResponse } from 'next/server';
 import { DETERMINISTIC_MODEL_ID, GEMINI_MODEL_ID } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errors';
+import { geminiResponseSchema } from '@/lib/parsers';
 import { agentReasonSchema } from '@/lib/validation';
+
+async function requestGeminiReasoning(
+  apiKey: string,
+  agentName: string,
+  context: Record<string, unknown>
+): Promise<string | null> {
+  const prompt = `You are ${agentName} in HIVE RELIEF, an emergency supply chain AI swarm.
+Context: ${JSON.stringify(context)}
+Write a concise 1-2 sentence operational reasoning statement explaining your decision, metrics, and risk tradeoff.`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_ID}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 120, temperature: 0.2 },
+      }),
+    }
+  );
+  if (!res.ok) return null;
+
+  const parsedGemini = geminiResponseSchema.safeParse(await res.json());
+  if (!parsedGemini.success) return null;
+  const partText = parsedGemini.data.candidates?.[0]?.content?.parts?.[0]?.text;
+  return partText ? partText.trim() : null;
+}
 
 /**
  * Pluggable LLM reasoning endpoint for Swarm Agents.
@@ -21,9 +50,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { agentName, context } = parsed.data;
     const apiKey = process.env.GEMINI_API_KEY;
-
     if (!apiKey) {
       return NextResponse.json({
         llmAvailable: false,
@@ -32,34 +59,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const prompt = `You are ${agentName} in HIVE RELIEF, an emergency supply chain AI swarm.
-Context: ${JSON.stringify(context)}
-Write a concise 1-2 sentence operational reasoning statement explaining your decision, metrics, and risk tradeoff.`;
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_ID}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 120, temperature: 0.2 },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      return NextResponse.json({
-        llmAvailable: false,
-        reasoning: null,
-        model: DETERMINISTIC_MODEL_ID,
-      });
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? null;
+    const text = await requestGeminiReasoning(apiKey, parsed.data.agentName, parsed.data.context);
     return NextResponse.json({
       llmAvailable: Boolean(text),
       reasoning: text,

@@ -1,6 +1,7 @@
-import { formatSimulationTime, SwarmAgent } from '@/lib/agents/clock';
+import { formatSimulationTime, type SwarmAgent } from '@/lib/agents/clock';
 import { CRITICAL_RUNWAY_HOURS, EXPIRY_ALERT_DAYS, LOW_RUNWAY_HOURS } from '@/lib/constants';
-import { AgentState, Facility, RestockOrder, SupplyType, SwarmDebateMessage } from '@/types/swarm';
+import { SUPPLY_KEYS } from '@/lib/parsers';
+import type { AgentState, Facility, RestockOrder, SupplyType, SwarmDebateMessage } from '@/types/swarm';
 
 interface CriticalHub {
   fac: Facility;
@@ -14,14 +15,14 @@ function scanFacilities(facilities: Facility[]): { criticalHubs: CriticalHub[]; 
 
   for (const fac of facilities) {
     if (!fac.operational) continue;
-    (Object.keys(fac.stock) as SupplyType[]).forEach((supply) => {
+    for (const supply of SUPPLY_KEYS) {
       const burnPerHour = Math.max(1, fac.dailyBurn[supply] / 24);
       const hoursLeft = fac.stock[supply] / burnPerHour;
       if (hoursLeft < LOW_RUNWAY_HOURS && (fac.kind === 'shelter' || fac.kind === 'hospital')) {
         criticalHubs.push({ fac, supply, hoursLeft: Math.round(hoursLeft) });
       }
       if (fac.expiryRiskDays[supply] <= EXPIRY_ALERT_DAYS) expiryAlerts++;
-    });
+    }
   }
   return { criticalHubs, expiryAlerts };
 }
@@ -100,4 +101,3 @@ export const inventoryScout: SwarmAgent<
     return { state, restocks, message };
   },
 };
-

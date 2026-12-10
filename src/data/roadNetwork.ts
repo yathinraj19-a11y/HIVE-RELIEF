@@ -1,5 +1,6 @@
 import { haversineKm } from '@/lib/geo';
-import { RoadEdge, RoadNode } from '@/types/swarm';
+import { getRequiredRoadNode } from '@/lib/parsers';
+import type { RoadEdge, RoadNode } from '@/types/swarm';
 
 export const ROAD_NODES: RoadNode[] = [
   // North Ring & Peenya-Yelahanka
@@ -131,8 +132,8 @@ const EDGE_DEFS: Array<[string, string, RoadEdge['roadType'], number]> = [
 ];
 
 export const ROAD_EDGES: RoadEdge[] = EDGE_DEFS.map(([from, to, roadType, baseSpeedKmh], idx) => {
-  const a = nodeMap.get(from)!;
-  const b = nodeMap.get(to)!;
+  const a = getRequiredRoadNode(nodeMap, from);
+  const b = getRequiredRoadNode(nodeMap, to);
   return {
     id: `edge-${idx + 1}`,
     from,

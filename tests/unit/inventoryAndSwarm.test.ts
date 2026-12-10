@@ -11,7 +11,7 @@ import {
   weatherSentinel,
 } from '@/lib/agents/swarmAgents';
 import { buildHazardsForPreset } from '@/lib/simulation';
-import { WeatherState } from '@/types/swarm';
+import type { WeatherState } from '@/types/swarm';
 
 const TEST_WEATHER: WeatherState = {
   temperatureC: 23.0,

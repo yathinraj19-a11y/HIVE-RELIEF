@@ -3,7 +3,8 @@ import { createInitialSimulationState } from '@/lib/simulation';
 import { createDispatchSlice } from '@/store/slices/dispatchSlice';
 import { createDisruptionSlice } from '@/store/slices/disruptionSlice';
 import { createUiAndTimelineSlice } from '@/store/slices/uiAndTimelineSlice';
-import { createSnapshot, SwarmStoreState } from '@/store/storeTypes';
+import type { SwarmStoreState } from '@/store/storeTypes';
+import { createSnapshot } from '@/store/storeTypes';
 
 const initial = createInitialSimulationState('flash-flood');
 

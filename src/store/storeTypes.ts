@@ -1,5 +1,5 @@
-import { QueuedOfflineSOS } from '@/lib/offlineQueue';
-import {
+import type { QueuedOfflineSOS } from '@/lib/offlineQueue';
+import type {
   AgentId,
   AgentState,
   AutonomyLevel,
@@ -29,7 +29,7 @@ interface DemoBeat {
   label: string;
 }
 
-export interface SosSubmissionPayload {
+interface SosSubmissionPayload {
   citizenName: string;
   phone: string;
   lat: number;

@@ -1,4 +1,4 @@
-import { Vehicle, VehicleType } from '@/types/swarm';
+import type { Vehicle, VehicleType } from '@/types/swarm';
 
 const DRIVER_NAMES = [
   'Arjun Gowda', 'Priya Nair', 'Karthik Rao', 'Meena Kumari', 'Vikram Shetty',
