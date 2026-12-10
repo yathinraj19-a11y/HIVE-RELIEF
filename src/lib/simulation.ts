@@ -2,9 +2,13 @@ import { INITIAL_FACILITIES } from '@/data/facilities';
 import { SCENARIO_PRESETS } from '@/data/scenarios';
 import { INITIAL_SOS_EVENTS } from '@/data/sosEvents';
 import { INITIAL_VEHICLES } from '@/data/vehicles';
-import { buildPolygonVertices, haversineKm, segmentIntersectsHazard } from '@/lib/geo';
-import { computeSafeRoute } from '@/lib/routing';
 import { INITIAL_AGENT_STATES, runSwarmCycle } from '@/lib/agents/swarmAgents';
+import { buildPolygonVertices } from '@/lib/geo';
+import {
+  advanceVehiclesAndOrders,
+  depleteFacilities,
+  expandHazards,
+} from '@/lib/simulationHelpers';
 import {
   AgentId,
   AgentState,
@@ -16,7 +20,6 @@ import {
   RestockOrder,
   ScenarioPreset,
   SOSRequest,
-  SupplyType,
   SwarmDebateMessage,
   SwarmMetrics,
   Vehicle,
@@ -63,7 +66,6 @@ export function computeSwarmMetrics(
     orders.length > 0
       ? Math.round(orders.reduce((s, o) => s + o.route.durationMin, 0) / orders.length)
       : 14;
-  // Without swarm optimization (manual dispatch + blocked-road delays), baseline averages ~2.4x slower
   const baselineResponseTimeMin = Math.max(28, Math.round(avgResponseTimeMin * 2.35));
 
   const operationalFacilities = facilities.filter((f) => f.operational);
@@ -96,7 +98,7 @@ export function computeSwarmMetrics(
   };
 }
 
-export interface SimTickInput {
+interface SimTickInput {
   tick: number;
   autonomyLevel: AutonomyLevel;
   weather: WeatherState;
@@ -110,7 +112,7 @@ export interface SimTickInput {
   routesReplanned: number;
 }
 
-export interface SimTickResult {
+interface SimTickResult {
   tick: number;
   hazards: HazardPolygon[];
   vehicles: Vehicle[];
@@ -127,197 +129,44 @@ export interface SimTickResult {
 
 /**
  * Advances the entire disaster & logistics simulation by 1 discrete tick (~2 simulated minutes).
+ * @param input Current simulation state snapshot.
+ * @returns Updated hazards, vehicles, facilities, orders, agents, messages, and metrics.
  */
 export function advanceSimulationTick(input: SimTickInput): SimTickResult {
   const nextTick = input.tick + 1;
-  const newMessages: SwarmDebateMessage[] = [];
-  const newNotifications: NotificationItem[] = [];
-  let routesReplanned = input.routesReplanned;
+  const nextHazards = expandHazards(input.hazards, nextTick);
+  const nextFacilities = depleteFacilities(input.facilities);
 
-  // 1. Expand & drift hazards
-  const nextHazards: HazardPolygon[] = input.hazards.map((h, idx) => {
-    const active = h.active || nextTick >= h.startTick;
-    if (!active) return h;
-    const radiusKm = Math.min(4.2, h.radiusKm + h.growthRateKmPerTick);
-    const center: [number, number] = [
-      h.center[0] + h.driftLatPerTick,
-      h.center[1] + h.driftLngPerTick,
-    ];
-    const projCenter: [number, number] = [
-      center[0] + h.driftLatPerTick * 8,
-      center[1] + h.driftLngPerTick * 8,
-    ];
-    const projRadius = Math.min(4.8, radiusKm + h.growthRateKmPerTick * 8);
-
-    return {
-      ...h,
-      active,
-      radiusKm: Number(radiusKm.toFixed(3)),
-      center,
-      vertices: buildPolygonVertices(center, radiusKm, 16, idx + 1),
-      projectedVertices: buildPolygonVertices(projCenter, projRadius, 16, idx + 1),
-    };
+  const moveResult = advanceVehiclesAndOrders({
+    nextTick,
+    hazards: nextHazards,
+    vehicles: input.vehicles,
+    orders: input.orders,
+    sosRequests: input.sosRequests,
+    routesReplanned: input.routesReplanned,
   });
 
-  // 2. Deplete shelter & hospital supplies slightly per tick
-  const nextFacilities: Facility[] = input.facilities.map((f) => {
-    if (!f.operational || (f.kind !== 'shelter' && f.kind !== 'hospital')) return f;
-    const nextStock = { ...f.stock };
-    (Object.keys(nextStock) as SupplyType[]).forEach((k) => {
-      const burnPerTick = f.dailyBurn[k] / 720; // ~2 min per tick
-      nextStock[k] = Math.max(0, Math.round((nextStock[k] - burnPerTick) * 10) / 10);
-    });
-    return { ...f, stock: nextStock };
-  });
-
-  // 3. Move vehicles & check route-hazard intersections (auto-reroute!)
-  const nextOrders = input.orders.map((o) => ({ ...o }));
-  let nextSos = input.sosRequests.map((s) => ({ ...s }));
-  const nextVehicles: Vehicle[] = input.vehicles.map((v): Vehicle => {
-    if (v.status !== 'en_route' || v.routeWaypoints.length < 2) return v;
-
-    const orderIdx = nextOrders.findIndex((o) => o.id === v.assignedOrderId);
-    const order = orderIdx >= 0 ? nextOrders[orderIdx] : undefined;
-
-    // Check if remaining route intersects an expanding hazard (auto-reroute for trucks/vans)
-    if (order && v.type !== 'drone') {
-      const remaining = v.routeWaypoints.slice(v.routeIndex);
-      let intersects = false;
-      for (let i = 0; i < remaining.length - 1; i++) {
-        for (const h of nextHazards) {
-          if (h.active && h.severity >= 0.72 && segmentIntersectsHazard(remaining[i], remaining[i + 1], h, 0.02)) {
-            intersects = true;
-            break;
-          }
-        }
-        if (intersects) break;
-      }
-
-      if (intersects) {
-        const rerouted = computeSafeRoute(
-          [v.lat, v.lng],
-          [order.toLat, order.toLng],
-          nextHazards,
-          v.type
-        );
-        if (rerouted.coordinates.length >= 2) {
-          routesReplanned++;
-          nextOrders[orderIdx] = {
-            ...order,
-            route: rerouted,
-            riskScore: rerouted.riskScore,
-          };
-          newMessages.push({
-            id: `msg-reroute-${nextTick}-${v.id}`,
-            tick: nextTick,
-            timestamp: `${String(Math.floor((600 + nextTick * 2) / 60) % 24).padStart(2, '0')}:${String((600 + nextTick * 2) % 60).padStart(2, '0')}`,
-            fromAgent: 'route',
-            toAgent: 'orchestrator',
-            severity: 'warning',
-            category: 'routing',
-            message: `Route Safety → Orchestrator: Hazard expanded onto ${v.callsign} corridor! Auto-rerouted ${order.id} (new ETA ${rerouted.durationMin} min, risk ${rerouted.riskScore.toFixed(2)}).`,
-          });
-          return {
-            ...v,
-            routeWaypoints: rerouted.coordinates,
-            routeIndex: 0,
-            etaMinutes: rerouted.durationMin,
-          };
-        }
-      }
-    }
-
-    // Advance vehicle position along waypoints
-    const stepKm = (v.speedKmh / 60) * 2.2; // ~2.2 min simulated per tick
-    let curPos: [number, number] = [v.lat, v.lng];
-    let wpIdx = v.routeIndex;
-    let remainingStep = stepKm;
-
-    while (wpIdx < v.routeWaypoints.length - 1 && remainingStep > 0) {
-      const target = v.routeWaypoints[wpIdx + 1];
-      const dist = haversineKm(curPos, target);
-      if (dist <= remainingStep) {
-        curPos = target;
-        remainingStep -= dist;
-        wpIdx++;
-      } else {
-        const ratio = remainingStep / Math.max(0.001, dist);
-        curPos = [
-          Number((curPos[0] + (target[0] - curPos[0]) * ratio).toFixed(5)),
-          Number((curPos[1] + (target[1] - curPos[1]) * ratio).toFixed(5)),
-        ];
-        remainingStep = 0;
-      }
-    }
-
-    const arrived = wpIdx >= v.routeWaypoints.length - 1;
-    if (arrived && order) {
-      nextOrders[orderIdx] = {
-        ...order,
-        status: 'delivered',
-        deliveredTick: nextTick,
-      };
-      nextSos = nextSos.map((s) =>
-        order.sosIds.includes(s.id) ? { ...s, status: 'fulfilled' } : s
-      );
-      newNotifications.push({
-        id: `notif-del-${nextTick}-${order.id}`,
-        title: 'Relief Delivery Completed',
-        message: `${v.callsign} delivered supplies to ${order.toLabel}.`,
-        severity: 'success',
-        tick: nextTick,
-        timestamp: `${String(Math.floor((600 + nextTick * 2) / 60) % 24).padStart(2, '0')}:${String((600 + nextTick * 2) % 60).padStart(2, '0')}`,
-        read: false,
-      });
-      return {
-        ...v,
-        lat: curPos[0],
-        lng: curPos[1],
-        status: 'available',
-        assignedOrderId: null,
-        routeWaypoints: [],
-        routeIndex: 0,
-        etaMinutes: 0,
-        cargoLoadKg: 0,
-        cargoManifest: {},
-        fuelPct: Math.max(15, Number((v.fuelPct - 1.4).toFixed(1))),
-        lastCheckInTick: nextTick,
-      };
-    }
-
-    return {
-      ...v,
-      lat: curPos[0],
-      lng: curPos[1],
-      routeIndex: wpIdx,
-      etaMinutes: Math.max(1, v.etaMinutes - 2),
-      fuelPct: Math.max(12, Number((v.fuelPct - 0.8).toFixed(1))),
-      lastCheckInTick: nextTick,
-    };
-  });
-
-  // 4. Run 6-Agent Swarm Cycle
   const swarmOut = runSwarmCycle({
     tick: nextTick,
     autonomyLevel: input.autonomyLevel,
     weather: input.weather,
     hazards: nextHazards,
-    vehicles: nextVehicles,
+    vehicles: moveResult.vehicles,
     facilities: nextFacilities,
-    sosRequests: nextSos,
-    orders: nextOrders,
+    sosRequests: moveResult.sosRequests,
+    orders: moveResult.orders,
     restockOrders: input.restockOrders,
     agents: input.agents,
     maxNewDispatches: input.autonomyLevel === 'autonomous' ? 2 : 1,
   });
 
-  const combinedOrders = [...nextOrders, ...swarmOut.newOrders];
+  const combinedOrders = [...moveResult.orders, ...swarmOut.newOrders];
   const combinedRestocks = [...input.restockOrders, ...swarmOut.newRestockOrders];
   const metrics = computeSwarmMetrics(
     swarmOut.updatedSos,
     combinedOrders,
     swarmOut.updatedFacilities,
-    routesReplanned,
+    moveResult.routesReplanned,
     nextTick
   );
 
@@ -330,16 +179,18 @@ export function advanceSimulationTick(input: SimTickInput): SimTickResult {
     orders: combinedOrders,
     restockOrders: combinedRestocks,
     agents: swarmOut.agents,
-    newMessages: [...newMessages, ...swarmOut.newMessages],
-    newNotifications: [...newNotifications, ...swarmOut.newNotifications],
-    routesReplanned,
+    newMessages: [...moveResult.messages, ...swarmOut.newMessages],
+    newNotifications: [...moveResult.notifications, ...swarmOut.newNotifications],
+    routesReplanned: moveResult.routesReplanned,
     metrics,
   };
 }
 
 /**
  * Creates a clean initial simulation bootstrap for a selected scenario preset
- * with initial swarm dispatches already running so every screen has rich live state at t=0.
+ * with initial swarm dispatches running so every screen has live telemetry at t=0.
+ * @param scenarioId Scenario identifier from `SCENARIO_PRESETS`.
+ * @returns Hydrated initial simulation bundle.
  */
 export function createInitialSimulationState(scenarioId = 'flash-flood') {
   const preset = SCENARIO_PRESETS.find((p) => p.id === scenarioId) ?? SCENARIO_PRESETS[0];

@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { DETERMINISTIC_MODEL_ID, GEMINI_MODEL_ID } from '@/lib/constants';
+import { getErrorMessage } from '@/lib/errors';
 import { agentReasonSchema } from '@/lib/validation';
 
 /**
  * Pluggable LLM reasoning endpoint for Swarm Agents.
  * Validates incoming payloads with Zod and uses GEMINI_API_KEY when present in .env;
  * otherwise returns llmAvailable: false so the frontend uses its deterministic engine.
+ * @param req Incoming HTTP POST request.
+ * @returns JSON reasoning payload or 400 validation error.
  */
 export async function POST(req: Request) {
   try {
@@ -24,7 +28,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         llmAvailable: false,
         reasoning: null,
-        model: 'deterministic-swarm-v2',
+        model: DETERMINISTIC_MODEL_ID,
       });
     }
 
@@ -33,7 +37,7 @@ Context: ${JSON.stringify(context)}
 Write a concise 1-2 sentence operational reasoning statement explaining your decision, metrics, and risk tradeoff.`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_ID}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -48,7 +52,7 @@ Write a concise 1-2 sentence operational reasoning statement explaining your dec
       return NextResponse.json({
         llmAvailable: false,
         reasoning: null,
-        model: 'deterministic-swarm-v2',
+        model: DETERMINISTIC_MODEL_ID,
       });
     }
 
@@ -59,13 +63,14 @@ Write a concise 1-2 sentence operational reasoning statement explaining your dec
     return NextResponse.json({
       llmAvailable: Boolean(text),
       reasoning: text,
-      model: text ? 'gemini-2.0-flash' : 'deterministic-swarm-v2',
+      model: text ? GEMINI_MODEL_ID : DETERMINISTIC_MODEL_ID,
     });
-  } catch {
+  } catch (err: unknown) {
     return NextResponse.json({
       llmAvailable: false,
       reasoning: null,
-      model: 'deterministic-swarm-v2',
+      model: DETERMINISTIC_MODEL_ID,
+      fallbackReason: getErrorMessage(err, 'Malformed request body'),
     });
   }
 }

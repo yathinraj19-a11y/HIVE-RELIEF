@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_KM, KM_PER_DEG_LAT } from '@/lib/constants';
 import { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
 
 /**
@@ -7,7 +8,6 @@ import { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
  * @returns Distance in kilometers.
  */
 export function haversineKm(a: LatLng, b: LatLng): number {
-  const R = 6371;
   const dLat = ((b[0] - a[0]) * Math.PI) / 180;
   const dLng = ((b[1] - a[1]) * Math.PI) / 180;
   const s1 = Math.sin(dLat / 2);
@@ -18,7 +18,7 @@ export function haversineKm(a: LatLng, b: LatLng): number {
       Math.cos((b[0] * Math.PI) / 180) *
       s2 *
       s2;
-  return 2 * R * Math.asin(Math.sqrt(q));
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(q));
 }
 
 /**
@@ -36,8 +36,8 @@ export function buildPolygonVertices(
   seedOffset = 1
 ): LatLng[] {
   const vertices: LatLng[] = [];
-  const latDegPerKm = 1 / 111.0;
-  const lngDegPerKm = 1 / (111.0 * Math.cos((center[0] * Math.PI) / 180));
+  const latDegPerKm = 1 / KM_PER_DEG_LAT;
+  const lngDegPerKm = 1 / (KM_PER_DEG_LAT * Math.cos((center[0] * Math.PI) / 180));
 
   for (let i = 0; i < points; i++) {
     const angle = (i / points) * Math.PI * 2;
