@@ -72,7 +72,7 @@ test.describe('HIVE RELIEF End-to-End & Accessibility Suite', () => {
     const statusText = await status.textContent();
     const match = statusText?.match(/SOS-\d+/);
     expect(match).toBeTruthy();
-    const sosId = match![0];
+    const sosId = match ? match[0] : '';
 
     // Navigate via navbar link (client-side routing preserves Zustand state)
     await page.getByRole('link', { name: 'Command', exact: true }).click();

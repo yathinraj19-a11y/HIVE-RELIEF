@@ -31,6 +31,55 @@ export function useCommandCenterActions() {
     [sosRequests, tick]
   );
 
+  const applyVoiceTranscript = (transcript: string) => {
+    const cmd = transcript.toLowerCase();
+    setVoiceFeedback(`Heard: "${cmd}"`);
+
+    const handlers: Array<{ keywords: string[]; run: () => void }> = [
+      {
+        keywords: ['flood', 'hazard'],
+        run: () => {
+          setLayerVisibility('hazards', true);
+          setLayerVisibility('blockedRoads', true);
+        },
+      },
+      {
+        keywords: ['dispatch', 'nearest'],
+        run: () => {
+          if (topPendingSos[0]) dispatchNearestToSos(topPendingSos[0].id);
+        },
+      },
+      { keywords: ['trigger'], run: triggerDisasterSpike },
+      {
+        keywords: ['play', 'start'],
+        run: () => {
+          if (!isPlaying) togglePlay();
+        },
+      },
+      {
+        keywords: ['pause', 'stop'],
+        run: () => {
+          if (isPlaying) togglePlay();
+        },
+      },
+    ];
+
+    const matched = handlers.find((h) => h.keywords.some((kw) => cmd.includes(kw)));
+    matched?.run();
+  };
+
+  const handleVoiceUnsupported = () => {
+    setLayerVisibility('hazards', true);
+    const topSos = topPendingSos[0];
+    const unit = topSos ? dispatchNearestToSos(topSos.id) : null;
+    setVoiceFeedback(
+      unit && topSos
+        ? `Voice Sim: Dispatched ${unit} to ${topSos.id}`
+        : 'Voice Sim: Highlighted flooded zones'
+    );
+    setTimeout(() => setVoiceFeedback(null), 4000);
+  };
+
   const handleVoiceCommand = () => {
     startVoiceRecognition({
       lang: 'en-US',
@@ -38,36 +87,8 @@ export function useCommandCenterActions() {
         setVoiceListening(listening);
         if (!listening) setTimeout(() => setVoiceFeedback(null), 4000);
       },
-      onTranscript: (transcript) => {
-        const cmd = transcript.toLowerCase();
-        setVoiceFeedback(`Heard: "${cmd}"`);
-        if (cmd.includes('flood') || cmd.includes('hazard')) {
-          setLayerVisibility('hazards', true);
-          setLayerVisibility('blockedRoads', true);
-        } else if (cmd.includes('dispatch') || cmd.includes('nearest')) {
-          if (topPendingSos[0]) dispatchNearestToSos(topPendingSos[0].id);
-        } else if (cmd.includes('trigger')) {
-          triggerDisasterSpike();
-        } else if (cmd.includes('play') || cmd.includes('start')) {
-          if (!isPlaying) togglePlay();
-        } else if (cmd.includes('pause') || cmd.includes('stop')) {
-          if (isPlaying) togglePlay();
-        }
-      },
-      onUnsupported: () => {
-        setLayerVisibility('hazards', true);
-        if (topPendingSos[0]) {
-          const unit = dispatchNearestToSos(topPendingSos[0].id);
-          setVoiceFeedback(
-            unit
-              ? `Voice Sim: Dispatched ${unit} to ${topPendingSos[0].id}`
-              : 'Voice Sim: Highlighted flood hazard zones'
-          );
-        } else {
-          setVoiceFeedback('Voice Sim: Highlighted flooded zones');
-        }
-        setTimeout(() => setVoiceFeedback(null), 4000);
-      },
+      onTranscript: applyVoiceTranscript,
+      onUnsupported: handleVoiceUnsupported,
     });
   };
 
@@ -92,4 +113,3 @@ export function useCommandCenterActions() {
     handleCopyShareLink,
   };
 }
-

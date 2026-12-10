@@ -3,7 +3,7 @@
 import { Truck } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
 import { describeUrgency } from '@/lib/urgency';
-import { ReliefOrder, SOSRequest, Vehicle } from '@/types/swarm';
+import type { ReliefOrder, SOSRequest, Vehicle } from '@/types/swarm';
 
 interface SosLiveTrackerProps {
   title: string;

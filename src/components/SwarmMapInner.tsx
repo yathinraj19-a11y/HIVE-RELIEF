@@ -1,7 +1,7 @@
 'use client';
 
 import { useLeafletMap } from '@/hooks/useLeafletMap';
-import { LatLng } from '@/types/swarm';
+import type { LatLng } from '@/types/swarm';
 
 interface SwarmMapInnerProps {
   heightClass?: string;
