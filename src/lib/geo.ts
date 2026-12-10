@@ -1,0 +1,78 @@
+import { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
+
+export function haversineKm(a: LatLng, b: LatLng): number {
+  const R = 6371;
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLng / 2);
+  const q =
+    s1 * s1 +
+    Math.cos((a[0] * Math.PI) / 180) *
+      Math.cos((b[0] * Math.PI) / 180) *
+      s2 *
+      s2;
+  return 2 * R * Math.asin(Math.sqrt(q));
+}
+
+/**
+ * Converts a radius in km around a center coordinate into an organic polygon.
+ */
+export function buildPolygonVertices(
+  center: LatLng,
+  radiusKm: number,
+  points = 14,
+  seedOffset = 1
+): LatLng[] {
+  const vertices: LatLng[] = [];
+  const latDegPerKm = 1 / 111.0;
+  const lngDegPerKm = 1 / (111.0 * Math.cos((center[0] * Math.PI) / 180));
+
+  for (let i = 0; i < points; i++) {
+    const angle = (i / points) * Math.PI * 2;
+    const wobble = 0.84 + 0.26 * Math.sin(angle * 3 + seedOffset * 1.7);
+    const r = radiusKm * wobble;
+    vertices.push([
+      Number((center[0] + Math.sin(angle) * r * latDegPerKm).toFixed(5)),
+      Number((center[1] + Math.cos(angle) * r * lngDegPerKm).toFixed(5)),
+    ]);
+  }
+  return vertices;
+}
+
+export function pointNearHazard(point: LatLng, hazard: HazardPolygon, marginKm = 0): boolean {
+  if (!hazard.active) return false;
+  return haversineKm(point, hazard.center) <= hazard.radiusKm + marginKm;
+}
+
+export function segmentIntersectsHazard(
+  a: LatLng,
+  b: LatLng,
+  hazard: HazardPolygon,
+  marginKm = 0.08
+): boolean {
+  if (!hazard.active) return false;
+  const samples = 6;
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const pt: LatLng = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    if (haversineKm(pt, hazard.center) <= hazard.radiusKm + marginKm) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function findNearestRoadNode(point: LatLng, nodes: RoadNode[]): RoadNode {
+  let best = nodes[0];
+  let bestDist = Infinity;
+  for (const n of nodes) {
+    const d = haversineKm(point, [n.lat, n.lng]);
+    if (d < bestDist) {
+      bestDist = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
