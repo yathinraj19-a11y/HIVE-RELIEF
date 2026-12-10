@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, Globe, Radio, WifiOff } from 'lucide-react';
 import { SosForm, SosSubmitPayload } from '@/components/sos/SosForm';
 import { SosLiveTracker } from '@/components/sos/SosLiveTracker';
@@ -9,6 +9,9 @@ import { LANGUAGE_OPTIONS, LanguageCode, SOS_TRANSLATIONS } from '@/data/i18n';
 import { clearOfflineSosQueue, enqueueOfflineSos, getQueuedOfflineSos } from '@/lib/offlineQueue';
 import { useSwarmStore } from '@/store/useSwarmStore';
 
+/**
+ * Mobile-first, offline-capable Citizen SOS Portal with multilingual UI and live rescue tracker.
+ */
 export default function CitizenSosPortalPage() {
   const [lang, setLang] = useState<LanguageCode>('en');
   const [lowBandwidth, setLowBandwidth] = useState(false);

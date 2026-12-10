@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
 import { CheckCircle2, Cpu, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { Badge, Button } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
 
+/**
+ * Slide-over Explainability Drawer detailing inputs, alternatives, and chosen Swarm rationale.
+ */
 export function ExplainDrawer() {
   const explanation = useSwarmStore((s) => s.activeExplanation);
   const closeExplanation = useSwarmStore((s) => s.closeExplanation);

@@ -23,6 +23,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/**
+ * Root App Router layout providing skip-to-content navigation, global providers, and modals.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>

@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
 import { Truck } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
+import { describeUrgency } from '@/lib/urgency';
 import { ReliefOrder, SOSRequest, Vehicle } from '@/types/swarm';
 
 interface SosLiveTrackerProps {
@@ -10,12 +10,6 @@ interface SosLiveTrackerProps {
   trackedSos: SOSRequest | undefined;
   assignedVehicle: Vehicle | undefined;
   assignedOrder: ReliefOrder | undefined;
-}
-
-function urgencyTierLabel(score: number): string {
-  if (score >= 75) return `▲ CRITICAL (${score}/100)`;
-  if (score >= 55) return `◆ ELEVATED (${score}/100)`;
-  return `● STANDARD (${score}/100)`;
 }
 
 /**
@@ -66,7 +60,7 @@ export function SosLiveTracker({
               Category: <strong>{trackedSos.category.toUpperCase()}</strong> •{' '}
               {trackedSos.peopleCount} people •{' '}
               <span className="font-mono-code font-bold text-pink-500">
-                {urgencyTierLabel(trackedSos.urgencyScore)}
+                {describeUrgency(trackedSos.urgencyScore).scoreOutOf100Text}
               </span>
             </p>
           </div>

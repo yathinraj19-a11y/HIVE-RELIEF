@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+/** Glassmorphic container card surface. */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -13,6 +14,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   );
 }
 
+/** Accessible high-contrast status badge. */
 export function Badge({
   variant = 'default',
   className,
@@ -41,6 +43,7 @@ export function Badge({
   );
 }
 
+/** Touch-friendly interactive action button with emergency theme variants. */
 export function Button({
   variant = 'primary',
   size = 'md',

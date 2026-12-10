@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   Area,
   AreaChart,
@@ -15,9 +15,13 @@ import {
 } from 'recharts';
 import { Activity, Download, FileText, ShieldCheck, Timer, TrendingUp, Users } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
+import { RECHARTS_TOOLTIP_STYLE } from '@/lib/constants';
 import { exportIncidentCsv, exportIncidentPdf } from '@/lib/exportReport';
 import { useSwarmStore } from '@/store/useSwarmStore';
 
+/**
+ * Analytics & Resilience Score page comparing Swarm dispatch vs no-swarm baseline.
+ */
 export default function AnalyticsPage() {
   const scenarioName = useSwarmStore((s) => s.scenarioName);
   const tick = useSwarmStore((s) => s.tick);
@@ -167,15 +171,7 @@ export default function AnalyticsPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
                 <XAxis dataKey="category" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} unit="m" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
-                    borderRadius: '10px',
-                    color: '#f8fafc',
-                    fontSize: '12px',
-                  }}
-                />
+                <Tooltip contentStyle={RECHARTS_TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar dataKey="swarmMin" name="HIVE Swarm ETA" fill="#ec4899" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="baselineMin" name="No-Swarm Baseline" fill="#64748b" radius={[6, 6, 0, 0]} />
@@ -205,15 +201,7 @@ export default function AnalyticsPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
                 <XAxis dataKey="time" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
-                    borderRadius: '10px',
-                    color: '#f8fafc',
-                    fontSize: '12px',
-                  }}
-                />
+                <Tooltip contentStyle={RECHARTS_TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Area
                   type="monotone"
