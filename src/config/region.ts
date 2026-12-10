@@ -1,6 +1,6 @@
 import { LatLng } from '@/types/swarm';
 
-export interface RegionConfig {
+interface RegionConfig {
   id: string;
   name: string;
   subtitle: string;
