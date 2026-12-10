@@ -19,13 +19,12 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import type { NavLinkItem } from '@/components/MobileNavDrawer';
-import { MobileNavDrawer } from '@/components/MobileNavDrawer';
+import { MobileNavDrawer, NavLinkItem } from '@/components/MobileNavDrawer';
 import { NotificationPopover } from '@/components/NotificationPopover';
 import { startScriptedDemo } from '@/lib/demoRunner';
-import { parseUserRole } from '@/lib/parsers';
 import { cn } from '@/lib/utils';
 import { useSwarmStore } from '@/store/useSwarmStore';
+import { UserRole } from '@/types/swarm';
 
 const NAV_LINKS: NavLinkItem[] = [
   { href: '/command-center', label: 'Command', icon: Map },
@@ -120,7 +119,7 @@ export function AppNavbar() {
             id="role-switcher"
             value={role}
             onChange={(e) => {
-              const nextRole = parseUserRole(e.target.value);
+              const nextRole = e.target.value as UserRole;
               setRole(nextRole);
               if (nextRole === 'citizen') router.push('/sos');
               if (nextRole === 'driver') router.push('/fleet');

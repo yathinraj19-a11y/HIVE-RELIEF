@@ -1,8 +1,7 @@
 import { computeUrgencyScore } from '@/data/sosEvents';
-import type { SwarmAgent } from '@/lib/agents/clock';
-import { formatSimulationTime } from '@/lib/agents/clock';
+import { formatSimulationTime, SwarmAgent } from '@/lib/agents/clock';
 import { URGENCY_CRITICAL_THRESHOLD } from '@/lib/constants';
-import type { AgentState, SOSRequest, SwarmDebateMessage } from '@/types/swarm';
+import { AgentState, SOSRequest, SwarmDebateMessage } from '@/types/swarm';
 
 /**
  * Needs Triage Agent: scores active SOS requests (0-100) using explainable factors

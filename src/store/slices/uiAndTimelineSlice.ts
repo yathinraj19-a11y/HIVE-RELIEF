@@ -1,4 +1,4 @@
-import type { StateCreator } from 'zustand';
+import { StateCreator } from 'zustand';
 import { SCENARIO_PRESETS } from '@/data/scenarios';
 import {
   MAX_DEBATE_MESSAGES,
@@ -6,9 +6,8 @@ import {
   MAX_SNAPSHOT_HISTORY,
 } from '@/lib/constants';
 import { advanceSimulationTick, createInitialSimulationState } from '@/lib/simulation';
-import { parseAutonomyLevel } from '@/lib/parsers';
-import type { SwarmStoreState } from '@/store/storeTypes';
-import { createSnapshot } from '@/store/storeTypes';
+import { createSnapshot, SwarmStoreState } from '@/store/storeTypes';
+import { AutonomyLevel } from '@/types/swarm';
 
 type SliceKeys =
   | 'loadScenario'
@@ -179,12 +178,12 @@ export const createUiAndTimelineSlice: StateCreator<
 
   hydrateFromUrl: (params) => {
     const sc = params.get('scenario');
-    const aut = parseAutonomyLevel(params.get('autonomy'));
+    const aut = params.get('autonomy') as AutonomyLevel | null;
     const t = Number(params.get('tick'));
     if (sc && SCENARIO_PRESETS.some((p) => p.id === sc)) {
       get().loadScenario(sc);
     }
-    if (aut) {
+    if (aut && ['manual', 'assisted', 'autonomous'].includes(aut)) {
       set({ autonomyLevel: aut });
     }
     if (!Number.isNaN(t) && t > 1) {

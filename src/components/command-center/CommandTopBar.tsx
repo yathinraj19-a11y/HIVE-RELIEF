@@ -3,8 +3,7 @@
 import { CloudRain, Download, FileText, Mic, MicOff, Play, Share2, Zap } from 'lucide-react';
 import { Button, Card } from '@/components/ui/primitives';
 import { SCENARIO_PRESETS } from '@/data/scenarios';
-import { AUTONOMY_LEVELS } from '@/lib/parsers';
-import type { AutonomyLevel, WeatherState } from '@/types/swarm';
+import { AutonomyLevel, WeatherState } from '@/types/swarm';
 
 interface CommandTopBarProps {
   scenarioId: string;
@@ -55,7 +54,7 @@ export function CommandTopBar(props: CommandTopBarProps) {
           role="group"
           aria-label="Swarm Autonomy Level"
         >
-          {AUTONOMY_LEVELS.map((lvl) => (
+          {(['manual', 'assisted', 'autonomous'] as AutonomyLevel[]).map((lvl) => (
             <button
               key={lvl}
               type="button"

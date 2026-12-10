@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import type { Facility, ReliefOrder, SOSRequest, SwarmMetrics, Vehicle } from '@/types/swarm';
+import { Facility, ReliefOrder, SOSRequest, SwarmMetrics, Vehicle } from '@/types/swarm';
 
 /**
  * Exports active relief orders and SOS queue events as a downloadable CSV report.

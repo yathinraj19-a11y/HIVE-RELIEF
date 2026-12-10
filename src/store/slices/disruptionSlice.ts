@@ -1,10 +1,10 @@
-import type { StateCreator } from 'zustand';
+import { StateCreator } from 'zustand';
 import { SCENARIO_PRESETS } from '@/data/scenarios';
 import { MAX_DEBATE_MESSAGES } from '@/lib/constants';
 import { buildPolygonVertices } from '@/lib/geo';
 import { fetchOpenMeteoWeather } from '@/lib/weather';
-import type { SwarmStoreState } from '@/store/storeTypes';
-import type { HazardPolygon, LatLng, SwarmDebateMessage } from '@/types/swarm';
+import { SwarmStoreState } from '@/store/storeTypes';
+import { HazardPolygon, LatLng, SwarmDebateMessage } from '@/types/swarm';
 
 type DisruptionKeys =
   | 'loadLiveWeather'

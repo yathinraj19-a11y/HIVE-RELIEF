@@ -1,4 +1,4 @@
-import type {
+import {
   DisasterType,
   Facility,
   HazardPolygon,
@@ -39,7 +39,7 @@ export interface DecisionExplanation {
   modelUsed: string;
 }
 
-type OrderStatus =
+export type OrderStatus =
   | 'pending_approval'
   | 'approved'
   | 'in_transit'

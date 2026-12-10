@@ -2,7 +2,7 @@
 
 import { Layers, Map as MapIcon, Table2 } from 'lucide-react';
 import { Badge } from '@/components/ui/primitives';
-import type { MapLayerVisibility, SwarmMetrics } from '@/types/swarm';
+import { MapLayerVisibility, SwarmMetrics } from '@/types/swarm';
 
 const LAYER_LABELS: Array<{ key: keyof MapLayerVisibility; label: string }> = [
   { key: 'hazards', label: 'Hazards' },

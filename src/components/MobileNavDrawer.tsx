@@ -3,9 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { Play } from 'lucide-react';
-import { parseUserRole } from '@/lib/parsers';
 import { cn } from '@/lib/utils';
-import type { UserRole } from '@/types/swarm';
+import { UserRole } from '@/types/swarm';
 
 export interface NavLinkItem {
   href: string;
@@ -68,7 +67,7 @@ export function MobileNavDrawer({
         </button>
         <select
           value={role}
-          onChange={(e) => onRoleChange(parseUserRole(e.target.value))}
+          onChange={(e) => onRoleChange(e.target.value as UserRole)}
           aria-label="Switch mobile role"
           className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-xs font-semibold"
         >

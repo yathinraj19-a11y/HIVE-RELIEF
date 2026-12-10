@@ -1,10 +1,8 @@
 import { ROAD_EDGES, ROAD_NODES } from '@/data/roadNetwork';
 import { HAZARD_BLOCK_SEVERITY } from '@/lib/constants';
 import { haversineKm, segmentIntersectsHazard } from '@/lib/geo';
-import { getRequiredRoadNode } from '@/lib/parsers';
-import type { HazardPolygon, LatLng, RoadEdge, RoadNode, VehicleType } from '@/types/swarm';
+import { HazardPolygon, LatLng, RoadEdge, RoadNode, VehicleType } from '@/types/swarm';
 
-/** Lookup map of road nodes indexed by node ID. */
 export const roadNodeById = new Map<string, RoadNode>(ROAD_NODES.map((n) => [n.id, n]));
 
 interface Neighbor {
@@ -21,7 +19,7 @@ for (const edge of ROAD_EDGES) {
   adjacency.get(edge.to)?.push({ nodeId: edge.from, edge });
 }
 
-interface AStarPathResult {
+export interface AStarPathResult {
   nodeIds: string[];
   distanceKm: number;
   durationMin: number;
@@ -29,25 +27,16 @@ interface AStarPathResult {
   blockedHazardIds: string[];
 }
 
-function getEdgeHazardRisk(
-  a: LatLng,
-  b: LatLng,
-  hazard: HazardPolygon,
-  vehicleType: VehicleType
-): number | null {
-  if (!hazard.active || !segmentIntersectsHazard(a, b, hazard, 0.05)) return null;
-  const isAmphibiousFlood =
-    vehicleType === 'boat' && (hazard.type === 'flood' || hazard.type === 'monsoon');
-  return isAmphibiousFlood ? hazard.severity * 0.28 : hazard.severity;
-}
-
-function evaluateEdgeHazard(
+/**
+ * Evaluates hazard exposure, speed penalty, and passability for a single road edge.
+ */
+export function evaluateEdgeHazard(
   edge: RoadEdge,
   hazards: HazardPolygon[],
   vehicleType: VehicleType
 ): { blocked: boolean; penaltyMultiplier: number; risk: number; hazardIds: string[] } {
-  const fromNode = getRequiredRoadNode(roadNodeById, edge.from);
-  const toNode = getRequiredRoadNode(roadNodeById, edge.to);
+  const fromNode = roadNodeById.get(edge.from)!;
+  const toNode = roadNodeById.get(edge.to)!;
   const a: LatLng = [fromNode.lat, fromNode.lng];
   const b: LatLng = [toNode.lat, toNode.lng];
 
@@ -55,10 +44,11 @@ function evaluateEdgeHazard(
   let maxRisk = 0;
 
   for (const h of hazards) {
-    const edgeRisk = getEdgeHazardRisk(a, b, h, vehicleType);
-    if (edgeRisk === null) continue;
+    if (!h.active || !segmentIntersectsHazard(a, b, h, 0.05)) continue;
     hazardIds.push(h.id);
-    maxRisk = Math.max(maxRisk, edgeRisk);
+    const isAmphibiousFlood =
+      vehicleType === 'boat' && (h.type === 'flood' || h.type === 'monsoon');
+    maxRisk = Math.max(maxRisk, isAmphibiousFlood ? h.severity * 0.28 : h.severity);
   }
 
   if (hazardIds.length === 0) {
@@ -67,7 +57,8 @@ function evaluateEdgeHazard(
 
   const blocked =
     vehicleType !== 'boat' && vehicleType !== 'drone' && maxRisk >= HAZARD_BLOCK_SEVERITY;
-  return { blocked, penaltyMultiplier: blocked ? 80 : 1 + maxRisk * 12, risk: maxRisk, hazardIds };
+  const penaltyMultiplier = blocked ? 80 : 1 + maxRisk * 12;
+  return { blocked, penaltyMultiplier, risk: maxRisk, hazardIds };
 }
 
 function reconstructAStarPath(
@@ -83,8 +74,8 @@ function reconstructAStarPath(
   const blockedSet = new Set<string>();
 
   let cursor = goalId;
-  let step = cameFrom.get(cursor);
-  while (step) {
+  while (cameFrom.has(cursor)) {
+    const step = cameFrom.get(cursor)!;
     nodeIds.unshift(step.prev);
     distanceKm += step.edge.distanceKm;
     const info = evaluateEdgeHazard(step.edge, hazards, vehicleType);
@@ -93,7 +84,6 @@ function reconstructAStarPath(
     maxRisk = Math.max(maxRisk, info.risk);
     for (const hid of info.hazardIds) blockedSet.add(hid);
     cursor = step.prev;
-    step = cameFrom.get(cursor);
   }
 
   return {
@@ -118,33 +108,6 @@ function pickLowestF(openSet: Set<string>, fScore: Map<string, number>): string 
   return bestId;
 }
 
-function relaxNeighbor(params: {
-  current: string;
-  neighbor: Neighbor;
-  goalNode: RoadNode;
-  hazards: HazardPolygon[];
-  vehicleType: VehicleType;
-  ignoreHazards: boolean;
-  cameFrom: Map<string, { prev: string; edge: RoadEdge }>;
-  gScore: Map<string, number>;
-  fScore: Map<string, number>;
-  openSet: Set<string>;
-}): void {
-  const { current, neighbor, goalNode, hazards, vehicleType, ignoreHazards } = params;
-  const mult = ignoreHazards
-    ? 1
-    : evaluateEdgeHazard(neighbor.edge, hazards, vehicleType).penaltyMultiplier;
-  const tentativeG = (params.gScore.get(current) ?? Infinity) + neighbor.edge.distanceKm * mult;
-  if (tentativeG >= (params.gScore.get(neighbor.nodeId) ?? Infinity)) return;
-
-  params.cameFrom.set(neighbor.nodeId, { prev: current, edge: neighbor.edge });
-  params.gScore.set(neighbor.nodeId, tentativeG);
-  const nObj = getRequiredRoadNode(roadNodeById, neighbor.nodeId);
-  const h = haversineKm([nObj.lat, nObj.lng], [goalNode.lat, goalNode.lng]);
-  params.fScore.set(neighbor.nodeId, tentativeG + h);
-  params.openSet.add(neighbor.nodeId);
-}
-
 /**
  * Runs hazard-penalized A* pathfinding across the road network graph.
  */
@@ -159,8 +122,8 @@ export function runAStar(
     return { nodeIds: [startId], distanceKm: 0.4, durationMin: 2, riskScore: 0.05, blockedHazardIds: [] };
   }
 
-  const goalNode = getRequiredRoadNode(roadNodeById, goalId);
-  const startNode = getRequiredRoadNode(roadNodeById, startId);
+  const goalNode = roadNodeById.get(goalId)!;
+  const startNode = roadNodeById.get(startId)!;
   const openSet = new Set<string>([startId]);
   const cameFrom = new Map<string, { prev: string; edge: RoadEdge }>();
   const gScore = new Map<string, number>([[startId, 0]]);
@@ -175,21 +138,19 @@ export function runAStar(
     }
 
     openSet.delete(current);
-    for (const neighbor of adjacency.get(current) ?? []) {
-      relaxNeighbor({
-        current,
-        neighbor,
-        goalNode,
-        hazards,
-        vehicleType,
-        ignoreHazards,
-        cameFrom,
-        gScore,
-        fScore,
-        openSet,
-      });
+    for (const { nodeId, edge } of adjacency.get(current) ?? []) {
+      const mult = ignoreHazards ? 1 : evaluateEdgeHazard(edge, hazards, vehicleType).penaltyMultiplier;
+      const tentativeG = (gScore.get(current) ?? Infinity) + edge.distanceKm * mult;
+      if (tentativeG >= (gScore.get(nodeId) ?? Infinity)) continue;
+
+      cameFrom.set(nodeId, { prev: current, edge });
+      gScore.set(nodeId, tentativeG);
+      const nObj = roadNodeById.get(nodeId)!;
+      fScore.set(nodeId, tentativeG + haversineKm([nObj.lat, nObj.lng], [goalNode.lat, goalNode.lng]));
+      openSet.add(nodeId);
     }
   }
 
   return { nodeIds: [startId, goalId], distanceKm: 5, durationMin: 15, riskScore: 0.5, blockedHazardIds: [] };
 }
+

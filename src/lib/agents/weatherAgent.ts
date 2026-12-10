@@ -1,6 +1,5 @@
-import type { SwarmAgent } from '@/lib/agents/clock';
-import { formatSimulationTime } from '@/lib/agents/clock';
-import type { AgentState, HazardPolygon, SwarmDebateMessage, WeatherState } from '@/types/swarm';
+import { formatSimulationTime, SwarmAgent } from '@/lib/agents/clock';
+import { AgentState, HazardPolygon, SwarmDebateMessage, WeatherState } from '@/types/swarm';
 
 /**
  * Weather Sentinel Agent: monitors live weather & expanding hazard polygons,

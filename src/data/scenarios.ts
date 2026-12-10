@@ -1,4 +1,4 @@
-import type { ScenarioPreset } from '@/types/swarm';
+import { ScenarioPreset } from '@/types/swarm';
 
 export const SCENARIO_PRESETS: ScenarioPreset[] = [
   {

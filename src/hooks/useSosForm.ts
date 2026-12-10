@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { REGION_CONFIG } from '@/config/region';
-import type { LanguageCode } from '@/data/i18n';
+import { LanguageCode } from '@/data/i18n';
 import { BCP47_BY_LANGUAGE } from '@/lib/constants';
 import { startVoiceRecognition } from '@/lib/speech';
-import type { ValidatedSosInput } from '@/lib/validation';
-import { sosFormSchema } from '@/lib/validation';
-import type { SOSCategory } from '@/types/swarm';
+import { sosFormSchema, ValidatedSosInput } from '@/lib/validation';
+import { SOSCategory } from '@/types/swarm';
 
 export interface SosSubmitPayload extends ValidatedSosInput {
   photoDataUrl?: string;
