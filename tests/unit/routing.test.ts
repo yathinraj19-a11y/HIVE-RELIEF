@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPolygonVertices } from '@/lib/geo';
 import { computeSafeRoute, getBlockedRoadSegments } from '@/lib/routing';
-import type { HazardPolygon, LatLng } from '@/types/swarm';
+import { HazardPolygon, LatLng } from '@/types/swarm';
 
 function makeHazard(center: LatLng, radiusKm: number, severity = 0.9): HazardPolygon {
   return {

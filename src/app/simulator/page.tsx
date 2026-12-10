@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { FlaskConical, MousePointerClick, RotateCcw, ShieldAlert, Truck, Warehouse } from 'lucide-react';
 import { SwarmMap } from '@/components/SwarmMap';
 import { Badge, Button, Card } from '@/components/ui/primitives';
-import { parseDisasterType } from '@/lib/parsers';
 import { useSwarmStore } from '@/store/useSwarmStore';
-import type { DisasterType, LatLng } from '@/types/swarm';
+import { DisasterType, LatLng } from '@/types/swarm';
 
 /**
  * Interactive What-If Simulator allowing users to drop hazards or disable assets and compare metrics.
@@ -70,7 +69,7 @@ export default function WhatIfSimulatorPage() {
             <div className="grid grid-cols-2 gap-2 mt-2.5">
               <select
                 value={hazardType}
-                onChange={(e) => setHazardType(parseDisasterType(e.target.value))}
+                onChange={(e) => setHazardType(e.target.value as DisasterType)}
                 aria-label="What-if hazard type"
                 className="min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 text-xs font-semibold"
               >

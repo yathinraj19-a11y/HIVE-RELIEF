@@ -1,7 +1,7 @@
 import { DETERMINISTIC_MODEL_ID } from '@/lib/constants';
 import { haversineKm } from '@/lib/geo';
 import { computeSafeRoute } from '@/lib/routing';
-import type { Facility, HazardPolygon, ReliefOrder, SOSRequest, Vehicle } from '@/types/swarm';
+import { Facility, HazardPolygon, ReliefOrder, SOSRequest, Vehicle } from '@/types/swarm';
 
 /**
  * Builds a manual or voice-triggered `ReliefOrder` from the nearest operational depot

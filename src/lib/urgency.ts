@@ -3,9 +3,9 @@ import {
   URGENCY_ELEVATED_THRESHOLD,
 } from '@/lib/constants';
 
-type UrgencyVariant = 'critical' | 'warning' | 'info';
+export type UrgencyVariant = 'critical' | 'warning' | 'info';
 
-interface UrgencyDescriptor {
+export interface UrgencyDescriptor {
   variant: UrgencyVariant;
   symbol: string;
   tierName: string;

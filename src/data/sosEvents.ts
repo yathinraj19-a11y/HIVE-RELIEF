@@ -1,4 +1,4 @@
-import type { SOSCategory, SOSRequest, UrgencyBreakdown } from '@/types/swarm';
+import { SOSCategory, SOSRequest, UrgencyBreakdown } from '@/types/swarm';
 import { ROAD_NODES } from './roadNetwork';
 
 export function computeUrgencyScore(

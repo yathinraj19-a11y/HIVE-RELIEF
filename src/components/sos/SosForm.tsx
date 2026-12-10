@@ -3,10 +3,8 @@
 import { AlertTriangle, Camera, MapPin, Mic, MicOff } from 'lucide-react';
 import { SosCategoryGrid } from '@/components/sos/SosCategoryGrid';
 import { Button, Card } from '@/components/ui/primitives';
-import type { LanguageCode} from '@/data/i18n';
-import { SOS_TRANSLATIONS } from '@/data/i18n';
-import type { SosSubmitPayload} from '@/hooks/useSosForm';
-import { useSosForm } from '@/hooks/useSosForm';
+import { LanguageCode, SOS_TRANSLATIONS } from '@/data/i18n';
+import { SosSubmitPayload, useSosForm } from '@/hooks/useSosForm';
 
 export type { SosSubmitPayload };
 
@@ -15,15 +13,6 @@ interface SosFormProps {
   lowBandwidth: boolean;
   onStatusMessage: (msg: string) => void;
   onSubmitValid: (payload: SosSubmitPayload) => Promise<void> | void;
-}
-
-function FormFieldError({ id, message }: { id?: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="text-xs text-rose-500 mt-1">
-      {message}
-    </p>
-  );
 }
 
 /**
@@ -58,7 +47,11 @@ export function SosForm({ lang, lowBandwidth, onStatusMessage, onSubmitValid }: 
               aria-describedby={f.errors.citizenName ? 'sos-name-error' : undefined}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-sm"
             />
-            <FormFieldError id="sos-name-error" message={f.errors.citizenName} />
+            {f.errors.citizenName && (
+              <p id="sos-name-error" role="alert" className="text-xs text-rose-500 mt-1">
+                {f.errors.citizenName}
+              </p>
+            )}
           </div>
           <div>
             <label className="text-xs font-semibold block mb-1" htmlFor="sos-phone">
@@ -73,7 +66,11 @@ export function SosForm({ lang, lowBandwidth, onStatusMessage, onSubmitValid }: 
               aria-describedby={f.errors.phone ? 'sos-phone-error' : undefined}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-sm"
             />
-            <FormFieldError id="sos-phone-error" message={f.errors.phone} />
+            {f.errors.phone && (
+              <p id="sos-phone-error" role="alert" className="text-xs text-rose-500 mt-1">
+                {f.errors.phone}
+              </p>
+            )}
           </div>
         </div>
 
@@ -92,7 +89,11 @@ export function SosForm({ lang, lowBandwidth, onStatusMessage, onSubmitValid }: 
               aria-invalid={Boolean(f.errors.peopleCount)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-sm font-mono-code"
             />
-            <FormFieldError message={f.errors.peopleCount} />
+            {f.errors.peopleCount && (
+              <p role="alert" className="text-xs text-rose-500 mt-1">
+                {f.errors.peopleCount}
+              </p>
+            )}
           </div>
           <div>
             <label className="text-xs font-semibold block mb-1" htmlFor="sos-vuln">
@@ -108,7 +109,11 @@ export function SosForm({ lang, lowBandwidth, onStatusMessage, onSubmitValid }: 
               aria-invalid={Boolean(f.errors.vulnerableCount)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-sm font-mono-code"
             />
-            <FormFieldError message={f.errors.vulnerableCount} />
+            {f.errors.vulnerableCount && (
+              <p role="alert" className="text-xs text-rose-500 mt-1">
+                {f.errors.vulnerableCount}
+              </p>
+            )}
           </div>
         </div>
 
@@ -149,7 +154,11 @@ export function SosForm({ lang, lowBandwidth, onStatusMessage, onSubmitValid }: 
             placeholder={t.notesPlaceholder}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent p-3 text-sm"
           />
-          <FormFieldError message={f.errors.note} />
+          {f.errors.note && (
+            <p role="alert" className="text-xs text-rose-500 mt-1">
+              {f.errors.note}
+            </p>
+          )}
         </div>
 
         {!lowBandwidth && (

@@ -1,7 +1,7 @@
 import { DETERMINISTIC_MODEL_ID, MIN_DISPATCH_FUEL_PCT } from '@/lib/constants';
 import { haversineKm } from '@/lib/geo';
 import { computeSafeRoute } from '@/lib/routing';
-import type {
+import {
   DecisionAlternative,
   DecisionExplanation,
   Facility,

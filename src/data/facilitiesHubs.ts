@@ -1,4 +1,4 @@
-import type { Facility } from '@/types/swarm';
+import { Facility } from '@/types/swarm';
 
 /** 8 supply depots/warehouses and 7 trauma hospitals across the sector grid. */
 export const HUB_FACILITIES: Facility[] = [

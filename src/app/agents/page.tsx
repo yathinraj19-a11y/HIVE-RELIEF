@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Bot, Cpu, MessageSquare, Sparkles } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
-import type { AgentId } from '@/types/swarm';
+import { AgentId } from '@/types/swarm';
 
 /**
  * Swarm Intelligence Architecture page inspecting the 6-agent pipeline and live message flow.
@@ -167,36 +167,33 @@ export default function AgentsArchitecturePage() {
         </div>
 
         <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-          {filteredMessages.map((m) => {
-            const explanation = m.explanation;
-            return (
-              <div
-                key={m.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline">
-                      {m.fromAgent.toUpperCase()} → {String(m.toAgent).toUpperCase()}
-                    </Badge>
-                    <span className="font-mono-code text-slate-400">
-                      T+{m.tick * 2}m • {m.timestamp}
-                    </span>
-                  </div>
-                  <p className="text-slate-700 dark:text-slate-200">{m.message}</p>
+          {filteredMessages.map((m) => (
+            <div
+              key={m.id}
+              className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">
+                    {m.fromAgent.toUpperCase()} → {String(m.toAgent).toUpperCase()}
+                  </Badge>
+                  <span className="font-mono-code text-slate-400">
+                    T+{m.tick * 2}m • {m.timestamp}
+                  </span>
                 </div>
-                {explanation && (
-                  <button
-                    type="button"
-                    onClick={() => openExplanation(explanation)}
-                    className="inline-flex items-center gap-1 text-pink-500 font-semibold hover:underline shrink-0 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Explain
-                  </button>
-                )}
+                <p className="text-slate-700 dark:text-slate-200">{m.message}</p>
               </div>
-            );
-          })}
+              {m.explanation && (
+                <button
+                  type="button"
+                  onClick={() => openExplanation(m.explanation!)}
+                  className="inline-flex items-center gap-1 text-pink-500 font-semibold hover:underline shrink-0 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> Explain
+                </button>
+              )}
+            </div>
+          ))}
         </div>
       </Card>
     </div>

@@ -3,7 +3,7 @@
 import { AlertTriangle, Boxes, Truck } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { describeUrgency } from '@/lib/urgency';
-import type { DecisionExplanation, ReliefOrder, RestockOrder, SOSRequest, Vehicle } from '@/types/swarm';
+import { DecisionExplanation, ReliefOrder, RestockOrder, SOSRequest, Vehicle } from '@/types/swarm';
 
 interface OrdersAndSosPanelProps {
   orders: ReliefOrder[];

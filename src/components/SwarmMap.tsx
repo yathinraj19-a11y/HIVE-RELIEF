@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { LatLng } from '@/types/swarm';
+import { LatLng } from '@/types/swarm';
 
 const SwarmMapInner = dynamic(() => import('./SwarmMapInner'), {
   ssr: false,

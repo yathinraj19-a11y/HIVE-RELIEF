@@ -1,4 +1,4 @@
-import type { AgentId, AgentState } from '@/types/swarm';
+import { AgentId, AgentState } from '@/types/swarm';
 
 /**
  * Default bootstrap states for all 6 specialized HIVE RELIEF Swarm agents.

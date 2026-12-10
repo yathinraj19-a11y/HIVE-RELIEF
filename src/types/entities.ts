@@ -15,7 +15,7 @@ export type SupplyType =
 
 export type SOSCategory = 'water' | 'food' | 'medical' | 'rescue' | 'shelter';
 export type VehicleType = 'truck' | 'van' | 'boat' | 'drone';
-type VehicleStatus =
+export type VehicleStatus =
   | 'available'
   | 'en_route'
   | 'delivering'
@@ -101,7 +101,7 @@ export interface UrgencyBreakdown {
   waitTimeScore: number;
 }
 
-type SOSStatus = 'pending' | 'triaged' | 'assigned' | 'en_route' | 'fulfilled';
+export type SOSStatus = 'pending' | 'triaged' | 'assigned' | 'en_route' | 'fulfilled';
 
 export interface SOSRequest {
   id: string;
