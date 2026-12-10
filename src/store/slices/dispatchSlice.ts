@@ -1,11 +1,11 @@
-import { StateCreator } from 'zustand';
+import type { StateCreator } from 'zustand';
 import { computeUrgencyScore } from '@/data/sosEvents';
 import { runSwarmCycle } from '@/lib/agents/swarmAgents';
 import { MAX_DEBATE_MESSAGES } from '@/lib/constants';
 import { computeSwarmMetrics } from '@/lib/simulation';
 import { buildManualDispatchBundle } from '@/store/slices/sosDispatchHelper';
-import { SwarmStoreState } from '@/store/storeTypes';
-import { SOSRequest, SwarmDebateMessage } from '@/types/swarm';
+import type { SwarmStoreState } from '@/store/storeTypes';
+import type { SOSRequest, SwarmDebateMessage } from '@/types/swarm';
 
 type DispatchKeys =
   | 'approveOrder'

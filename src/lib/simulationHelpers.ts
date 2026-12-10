@@ -1,15 +1,15 @@
 import { formatSimulationTime } from '@/lib/agents/clock';
 import { HAZARD_REROUTE_SEVERITY } from '@/lib/constants';
 import { buildPolygonVertices, haversineKm, segmentIntersectsHazard } from '@/lib/geo';
+import { SUPPLY_KEYS } from '@/lib/parsers';
 import { computeSafeRoute } from '@/lib/routing';
-import {
+import type {
   Facility,
   HazardPolygon,
   LatLng,
   NotificationItem,
   ReliefOrder,
   SOSRequest,
-  SupplyType,
   SwarmDebateMessage,
   Vehicle,
 } from '@/types/swarm';
@@ -23,10 +23,7 @@ export function expandHazards(hazards: HazardPolygon[], nextTick: number): Hazar
     if (!active) return h;
     const radiusKm = Math.min(4.2, h.radiusKm + h.growthRateKmPerTick);
     const center: LatLng = [h.center[0] + h.driftLatPerTick, h.center[1] + h.driftLngPerTick];
-    const projCenter: LatLng = [
-      center[0] + h.driftLatPerTick * 8,
-      center[1] + h.driftLngPerTick * 8,
-    ];
+    const projCenter: LatLng = [center[0] + h.driftLatPerTick * 8, center[1] + h.driftLngPerTick * 8];
     const projRadius = Math.min(4.8, radiusKm + h.growthRateKmPerTick * 8);
     return {
       ...h,
@@ -46,30 +43,21 @@ export function depleteFacilities(facilities: Facility[]): Facility[] {
   return facilities.map((f) => {
     if (!f.operational || (f.kind !== 'shelter' && f.kind !== 'hospital')) return f;
     const nextStock = { ...f.stock };
-    (Object.keys(nextStock) as SupplyType[]).forEach((k) => {
+    for (const k of SUPPLY_KEYS) {
       const burnPerTick = f.dailyBurn[k] / 720;
       nextStock[k] = Math.max(0, Math.round((nextStock[k] - burnPerTick) * 10) / 10);
-    });
+    }
     return { ...f, stock: nextStock };
   });
 }
 
-function remainingRouteBlocked(
-  waypoints: LatLng[],
-  routeIndex: number,
-  hazards: HazardPolygon[]
-): boolean {
+function remainingRouteBlocked(waypoints: LatLng[], routeIndex: number, hazards: HazardPolygon[]): boolean {
   const remaining = waypoints.slice(routeIndex);
   for (let i = 0; i < remaining.length - 1; i++) {
-    for (const h of hazards) {
-      if (
-        h.active &&
-        h.severity >= HAZARD_REROUTE_SEVERITY &&
-        segmentIntersectsHazard(remaining[i], remaining[i + 1], h, 0.02)
-      ) {
-        return true;
-      }
-    }
+    const hit = hazards.some(
+      (h) => h.active && h.severity >= HAZARD_REROUTE_SEVERITY && segmentIntersectsHazard(remaining[i], remaining[i + 1], h, 0.02)
+    );
+    if (hit) return true;
   }
   return false;
 }
@@ -97,6 +85,66 @@ function stepAlongWaypoints(v: Vehicle): { pos: LatLng; wpIdx: number; arrived: 
     }
   }
   return { pos: curPos, wpIdx, arrived: wpIdx >= v.routeWaypoints.length - 1 };
+}
+
+function tryRerouteVehicle(params: {
+  v: Vehicle;
+  order: ReliefOrder;
+  orderIdx: number;
+  nextTick: number;
+  hazards: HazardPolygon[];
+  nextOrders: ReliefOrder[];
+  messages: SwarmDebateMessage[];
+}): Vehicle | null {
+  const { v, order, orderIdx, nextTick, hazards, nextOrders, messages } = params;
+  if (v.type === 'drone' || !remainingRouteBlocked(v.routeWaypoints, v.routeIndex, hazards)) return null;
+  const rerouted = computeSafeRoute([v.lat, v.lng], [order.toLat, order.toLng], hazards, v.type);
+  if (rerouted.coordinates.length < 2) return null;
+
+  nextOrders[orderIdx] = { ...order, route: rerouted, riskScore: rerouted.riskScore };
+  messages.push({
+    id: `msg-reroute-${nextTick}-${v.id}`,
+    tick: nextTick,
+    timestamp: formatSimulationTime(nextTick),
+    fromAgent: 'route',
+    toAgent: 'orchestrator',
+    severity: 'warning',
+    category: 'routing',
+    message: `Route Safety → Orchestrator: Hazard expanded onto ${v.callsign} corridor! Auto-rerouted ${order.id} (new ETA ${rerouted.durationMin} min, risk ${rerouted.riskScore.toFixed(2)}).`,
+  });
+  return { ...v, routeWaypoints: rerouted.coordinates, routeIndex: 0, etaMinutes: rerouted.durationMin };
+}
+
+function completeVehicleArrival(params: {
+  v: Vehicle;
+  pos: LatLng;
+  order: ReliefOrder;
+  orderIdx: number;
+  nextTick: number;
+  nextOrders: ReliefOrder[];
+  nextSos: SOSRequest[];
+  notifications: NotificationItem[];
+}): { vehicle: Vehicle; sosRequests: SOSRequest[] } {
+  const { v, pos, order, orderIdx, nextTick, nextOrders, nextSos, notifications } = params;
+  nextOrders[orderIdx] = { ...order, status: 'delivered', deliveredTick: nextTick };
+  const updatedSos = nextSos.map((s) => (order.sosIds.includes(s.id) ? { ...s, status: 'fulfilled' as const } : s));
+  notifications.push({
+    id: `notif-del-${nextTick}-${order.id}`,
+    title: 'Relief Delivery Completed',
+    message: `${v.callsign} delivered supplies to ${order.toLabel}.`,
+    severity: 'success',
+    tick: nextTick,
+    timestamp: formatSimulationTime(nextTick),
+    read: false,
+  });
+  return {
+    sosRequests: updatedSos,
+    vehicle: {
+      ...v, lat: pos[0], lng: pos[1], status: 'available', assignedOrderId: null, routeWaypoints: [],
+      routeIndex: 0, etaMinutes: 0, cargoLoadKg: 0, cargoManifest: {},
+      fuelPct: Math.max(15, Number((v.fuelPct - 1.4).toFixed(1))), lastCheckInTick: nextTick,
+    },
+  };
 }
 
 /**
@@ -127,69 +175,29 @@ export function advanceVehiclesAndOrders(params: {
 
   const nextVehicles: Vehicle[] = params.vehicles.map((v): Vehicle => {
     if (v.status !== 'en_route' || v.routeWaypoints.length < 2) return v;
-
     const orderIdx = nextOrders.findIndex((o) => o.id === v.assignedOrderId);
     const order = orderIdx >= 0 ? nextOrders[orderIdx] : undefined;
 
-    if (order && v.type !== 'drone' && remainingRouteBlocked(v.routeWaypoints, v.routeIndex, hazards)) {
-      const rerouted = computeSafeRoute([v.lat, v.lng], [order.toLat, order.toLng], hazards, v.type);
-      if (rerouted.coordinates.length >= 2) {
+    if (order) {
+      const reroutedVeh = tryRerouteVehicle({ v, order, orderIdx, nextTick, hazards, nextOrders, messages });
+      if (reroutedVeh) {
         routesReplanned++;
-        nextOrders[orderIdx] = { ...order, route: rerouted, riskScore: rerouted.riskScore };
-        messages.push({
-          id: `msg-reroute-${nextTick}-${v.id}`,
-          tick: nextTick,
-          timestamp: formatSimulationTime(nextTick),
-          fromAgent: 'route',
-          toAgent: 'orchestrator',
-          severity: 'warning',
-          category: 'routing',
-          message: `Route Safety → Orchestrator: Hazard expanded onto ${v.callsign} corridor! Auto-rerouted ${order.id} (new ETA ${rerouted.durationMin} min, risk ${rerouted.riskScore.toFixed(2)}).`,
-        });
-        return { ...v, routeWaypoints: rerouted.coordinates, routeIndex: 0, etaMinutes: rerouted.durationMin };
+        return reroutedVeh;
       }
     }
 
     const { pos, wpIdx, arrived } = stepAlongWaypoints(v);
     if (arrived && order) {
-      nextOrders[orderIdx] = { ...order, status: 'delivered', deliveredTick: nextTick };
-      nextSos = nextSos.map((s) => (order.sosIds.includes(s.id) ? { ...s, status: 'fulfilled' } : s));
-      notifications.push({
-        id: `notif-del-${nextTick}-${order.id}`,
-        title: 'Relief Delivery Completed',
-        message: `${v.callsign} delivered supplies to ${order.toLabel}.`,
-        severity: 'success',
-        tick: nextTick,
-        timestamp: formatSimulationTime(nextTick),
-        read: false,
-      });
-      return {
-        ...v,
-        lat: pos[0],
-        lng: pos[1],
-        status: 'available',
-        assignedOrderId: null,
-        routeWaypoints: [],
-        routeIndex: 0,
-        etaMinutes: 0,
-        cargoLoadKg: 0,
-        cargoManifest: {},
-        fuelPct: Math.max(15, Number((v.fuelPct - 1.4).toFixed(1))),
-        lastCheckInTick: nextTick,
-      };
+      const done = completeVehicleArrival({ v, pos, order, orderIdx, nextTick, nextOrders, nextSos, notifications });
+      nextSos = done.sosRequests;
+      return done.vehicle;
     }
 
     return {
-      ...v,
-      lat: pos[0],
-      lng: pos[1],
-      routeIndex: wpIdx,
-      etaMinutes: Math.max(1, v.etaMinutes - 2),
-      fuelPct: Math.max(12, Number((v.fuelPct - 0.8).toFixed(1))),
-      lastCheckInTick: nextTick,
+      ...v, lat: pos[0], lng: pos[1], routeIndex: wpIdx, etaMinutes: Math.max(1, v.etaMinutes - 2),
+      fuelPct: Math.max(12, Number((v.fuelPct - 0.8).toFixed(1))), lastCheckInTick: nextTick,
     };
   });
 
   return { vehicles: nextVehicles, orders: nextOrders, sosRequests: nextSos, routesReplanned, messages, notifications };
 }
-

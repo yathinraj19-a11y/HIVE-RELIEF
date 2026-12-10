@@ -3,7 +3,8 @@ import { roadNodeById, runAStar } from '@/lib/astar';
 import { HAZARD_BLOCK_SEVERITY, HAZARD_MAP_BLOCK_SEVERITY } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errors';
 import { findNearestRoadNode, haversineKm, segmentIntersectsHazard } from '@/lib/geo';
-import { HazardPolygon, LatLng, RouteAlternative, RouteResult, VehicleType } from '@/types/swarm';
+import { getRequiredRoadNode, osrmResponseSchema } from '@/lib/parsers';
+import type { HazardPolygon, LatLng, RouteAlternative, RouteResult, VehicleType } from '@/types/swarm';
 
 function buildAerialRoute(from: LatLng, to: LatLng, hazards: HazardPolygon[]): RouteResult {
   const directKm = Math.max(0.5, haversineKm(from, to));
@@ -49,9 +50,9 @@ export function computeSafeRoute(
 
   const coordinates: LatLng[] = [
     from,
-    ...safePath.nodeIds.map((id) => {
-      const n = roadNodeById.get(id)!;
-      return [n.lat, n.lng] as LatLng;
+    ...safePath.nodeIds.map((id): LatLng => {
+      const n = getRequiredRoadNode(roadNodeById, id);
+      return [n.lat, n.lng];
     }),
     to,
   ];
@@ -100,8 +101,8 @@ export function getBlockedRoadSegments(
 ): Array<{ id: string; coords: [LatLng, LatLng]; hazardName: string }> {
   const blocked: Array<{ id: string; coords: [LatLng, LatLng]; hazardName: string }> = [];
   for (const edge of ROAD_EDGES) {
-    const aNode = roadNodeById.get(edge.from)!;
-    const bNode = roadNodeById.get(edge.to)!;
+    const aNode = getRequiredRoadNode(roadNodeById, edge.from);
+    const bNode = getRequiredRoadNode(roadNodeById, edge.to);
     const a: LatLng = [aNode.lat, aNode.lng];
     const b: LatLng = [bNode.lat, bNode.lng];
     for (const h of hazards) {
@@ -128,12 +129,11 @@ export async function fetchOsrmGeometry(from: LatLng, to: LatLng): Promise<LatLn
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timer);
     if (!res.ok) return null;
-    const data = (await res.json()) as {
-      routes?: Array<{ geometry?: { coordinates?: Array<[number, number]> } }>;
-    };
-    const coords = data?.routes?.[0]?.geometry?.coordinates;
-    if (!Array.isArray(coords)) return null;
-    return coords.map(([lng, lat]) => [lat, lng]);
+
+    const parsed = osrmResponseSchema.safeParse(await res.json());
+    const coords = parsed.success ? parsed.data.routes?.[0]?.geometry.coordinates : undefined;
+    if (!coords) return null;
+    return coords.map(([lng, lat]): LatLng => [lat, lng]);
   } catch (err: unknown) {
     void getErrorMessage(err, 'OSRM unavailable');
     return null;

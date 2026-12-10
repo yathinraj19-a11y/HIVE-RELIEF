@@ -1,5 +1,5 @@
 import { EARTH_RADIUS_KM, KM_PER_DEG_LAT } from '@/lib/constants';
-import { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
+import type { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
 
 /**
  * Computes the great-circle distance in kilometers between two geographic coordinates.

@@ -59,10 +59,12 @@ describe('Simulation Tick Engine & Zustand Store', () => {
   it('auto-reroutes an in-transit vehicle when a hazard expands onto its path', () => {
     const boot = createInitialSimulationState('flash-flood');
     const activeOrder = boot.orders.find((o) => o.status === 'in_transit');
-    expect(activeOrder).toBeDefined();
+    if (!activeOrder) {
+      throw new Error('Expected at least one in_transit order in flash-flood boot state');
+    }
 
     const midpoint =
-      activeOrder!.route.coordinates[Math.floor(activeOrder!.route.coordinates.length / 2)];
+      activeOrder.route.coordinates[Math.floor(activeOrder.route.coordinates.length / 2)];
     const blockingHazard = {
       id: 'haz-mid-block',
       name: 'Mid-Route Flash Surge',

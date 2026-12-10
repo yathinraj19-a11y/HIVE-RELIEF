@@ -1,5 +1,5 @@
 import { MINUTES_PER_TICK, SIM_BASE_MINUTES } from '@/lib/constants';
-import { AgentId } from '@/types/swarm';
+import type { AgentId } from '@/types/swarm';
 
 /**
  * Generic contract implemented by every specialized Swarm agent module.

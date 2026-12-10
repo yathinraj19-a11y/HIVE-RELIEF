@@ -1,4 +1,4 @@
-import { LatLng } from '@/types/swarm';
+import type { LatLng } from '@/types/swarm';
 
 interface RegionConfig {
   id: string;

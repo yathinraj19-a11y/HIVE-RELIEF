@@ -1,5 +1,6 @@
 import { REGION_CONFIG } from '@/config/region';
-import { WeatherState } from '@/types/swarm';
+import { openMeteoResponseSchema } from '@/lib/parsers';
+import type { WeatherState } from '@/types/swarm';
 
 function describeWmoCode(code: number): string {
   if (code >= 95) return 'Severe Thunderstorm';
@@ -25,16 +26,16 @@ export async function fetchOpenMeteoWeather(): Promise<WeatherState | null> {
     clearTimeout(timer);
 
     if (!res.ok) return null;
-    const json = await res.json();
-    const c = json?.current;
-    if (!c) return null;
+    const parsed = openMeteoResponseSchema.safeParse(await res.json());
+    if (!parsed.success || !parsed.data.current) return null;
+    const c = parsed.data.current;
 
     return {
-      temperatureC: Number(c.temperature_2m ?? 26),
-      humidityPct: Number(c.relative_humidity_2m ?? 72),
-      precipitationMm: Number(c.precipitation ?? 0),
-      windSpeedKmh: Number(c.wind_speed_10m ?? 12),
-      condition: describeWmoCode(Number(c.weather_code ?? 0)),
+      temperatureC: c.temperature_2m ?? 26,
+      humidityPct: c.relative_humidity_2m ?? 72,
+      precipitationMm: c.precipitation ?? 0,
+      windSpeedKmh: c.wind_speed_10m ?? 12,
+      condition: describeWmoCode(c.weather_code ?? 0),
       source: 'open-meteo',
       fetchedAt: new Date().toLocaleTimeString(),
     };
