@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useSyncExternalStore } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { clearOfflineSosQueue, getQueuedOfflineSos } from '@/lib/offlineQueue';
 import { useSwarmStore } from '@/store/useSwarmStore';
@@ -97,7 +98,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [commandPaletteOpen, setCommandPaletteOpen]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {(!isOnline || offlineQueueCount > 0) && (
         <div
           role="status"
@@ -120,7 +121,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
-    </>
+    </MotionConfig>
   );
 }
 

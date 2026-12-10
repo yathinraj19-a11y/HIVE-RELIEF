@@ -27,9 +27,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className="min-h-screen flex flex-col antialiased selection:bg-pink-500/30">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-pink-600 focus:text-white focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <Providers>
           <AppNavbar />
-          <main className="flex-1 flex flex-col min-w-0">{children}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col min-w-0 outline-none">
+            {children}
+          </main>
           <CommandPalette />
           <ExplainDrawer />
           <ApprovalModal />

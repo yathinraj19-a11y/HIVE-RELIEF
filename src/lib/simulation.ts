@@ -23,6 +23,12 @@ import {
   WeatherState,
 } from '@/types/swarm';
 
+/**
+ * Builds runtime hazard polygons with initial vertices and T+25m forecast boundaries
+ * from a static scenario preset.
+ * @param preset Selected disaster scenario preset.
+ * @returns Hydrated `HazardPolygon[]`.
+ */
 export function buildHazardsForPreset(preset: ScenarioPreset): HazardPolygon[] {
   return preset.hazards.map((h, i) => {
     const projectedCenter: [number, number] = [
@@ -38,6 +44,10 @@ export function buildHazardsForPreset(preset: ScenarioPreset): HazardPolygon[] {
   });
 }
 
+/**
+ * Aggregates single-source-of-truth operational resilience metrics across SOS events,
+ * relief orders, facility reserves, and route replans.
+ */
 export function computeSwarmMetrics(
   sosRequests: SOSRequest[],
   orders: ReliefOrder[],

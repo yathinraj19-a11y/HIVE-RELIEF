@@ -3,58 +3,20 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { REGION_CONFIG } from '@/config/region';
+import { getHazardColor, getVehicleColor, getVehicleTag } from '@/lib/mapHelpers';
 import { getBlockedRoadSegments } from '@/lib/routing';
 import { useSwarmStore } from '@/store/useSwarmStore';
-import { DisasterType, LatLng, VehicleType } from '@/types/swarm';
+import { LatLng } from '@/types/swarm';
 
 interface SwarmMapInnerProps {
   heightClass?: string;
   onMapClick?: (latlng: LatLng) => void;
-  interactiveClickHint?: string;
 }
 
-function hazardColor(type: DisasterType): string {
-  switch (type) {
-    case 'flood':
-    case 'monsoon':
-      return '#06b6d4';
-    case 'cyclone':
-      return '#a855f7';
-    case 'earthquake':
-      return '#f59e0b';
-    case 'wildfire':
-      return '#f43f5e';
-  }
-}
-
-function vehicleColor(type: VehicleType, status: string): string {
-  if (status === 'blocked') return '#f43f5e';
-  if (status === 'en_route') return '#ec4899';
-  switch (type) {
-    case 'truck':
-      return '#3b82f6';
-    case 'van':
-      return '#10b981';
-    case 'boat':
-      return '#06b6d4';
-    case 'drone':
-      return '#f59e0b';
-  }
-}
-
-function vehicleTag(type: VehicleType): string {
-  switch (type) {
-    case 'truck':
-      return 'T';
-    case 'van':
-      return 'V';
-    case 'boat':
-      return 'B';
-    case 'drone':
-      return 'D';
-  }
-}
-
+/**
+ * Client-only Leaflet map rendering live hazards, T+25m forecast cones,
+ * blocked roads, planned relief routes, facilities, SOS pins, and animated vehicles.
+ */
 export default function SwarmMapInner({
   heightClass = 'h-[460px] lg:h-full',
   onMapClick,
@@ -79,7 +41,6 @@ export default function SwarmMapInner({
     clickCallbackRef.current = onMapClick;
   }, [onMapClick]);
 
-  // Initialize map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -90,12 +51,15 @@ export default function SwarmMapInner({
       attributionControl: true,
     });
 
+    // Ensure accessible labels on Leaflet zoom controls
+    const zoomIn = containerRef.current.querySelector('.leaflet-control-zoom-in');
+    const zoomOut = containerRef.current.querySelector('.leaflet-control-zoom-out');
+    zoomIn?.setAttribute('aria-label', 'Zoom in map');
+    zoomOut?.setAttribute('aria-label', 'Zoom out map');
+
     const tile = L.tileLayer(
       initialThemeRef.current === 'dark' ? REGION_CONFIG.tileUrls.dark : REGION_CONFIG.tileUrls.light,
-      {
-        attribution: REGION_CONFIG.tileUrls.attribution,
-        maxZoom: 19,
-      }
+      { attribution: REGION_CONFIG.tileUrls.attribution, maxZoom: 19 }
     ).addTo(map);
 
     const group = L.layerGroup().addTo(map);
@@ -111,9 +75,7 @@ export default function SwarmMapInner({
     tileRef.current = tile;
     layersRef.current = group;
 
-    const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize();
-    });
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize());
     resizeObserver.observe(containerRef.current);
 
     return () => {
@@ -125,34 +87,25 @@ export default function SwarmMapInner({
     };
   }, []);
 
-  // Update tile layer when theme changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (tileRef.current) {
-      tileRef.current.remove();
-    }
+    tileRef.current?.remove();
     tileRef.current = L.tileLayer(
       theme === 'dark' ? REGION_CONFIG.tileUrls.dark : REGION_CONFIG.tileUrls.light,
-      {
-        attribution: REGION_CONFIG.tileUrls.attribution,
-        maxZoom: 19,
-      }
+      { attribution: REGION_CONFIG.tileUrls.attribution, maxZoom: 19 }
     ).addTo(map);
   }, [theme]);
 
-  // Render operational overlays
   useEffect(() => {
     const group = layersRef.current;
     if (!group) return;
     group.clearLayers();
 
-    // 1. Hazards + T+25min Projection Cones
     if (layers.hazards) {
       hazards.forEach((h) => {
         if (!h.active) return;
-        const color = hazardColor(h.type);
-
+        const color = getHazardColor(h.type);
         L.polygon(h.projectedVertices, {
           color,
           weight: 1.5,
@@ -163,12 +116,7 @@ export default function SwarmMapInner({
           .bindTooltip(`${h.name} (T+25m Forecast)`)
           .addTo(group);
 
-        L.polygon(h.vertices, {
-          color,
-          weight: 2,
-          fillColor: color,
-          fillOpacity: 0.28,
-        })
+        L.polygon(h.vertices, { color, weight: 2, fillColor: color, fillOpacity: 0.28 })
           .bindPopup(
             `<strong>${h.name}</strong><br/>Type: ${h.type.toUpperCase()}<br/>Severity: ${Math.round(h.severity * 100)}%<br/>Radius: ${h.radiusKm.toFixed(2)} km`
           )
@@ -176,10 +124,8 @@ export default function SwarmMapInner({
       });
     }
 
-    // 2. Blocked Roads
     if (layers.blockedRoads) {
-      const blocked = getBlockedRoadSegments(hazards);
-      blocked.forEach((seg) => {
+      getBlockedRoadSegments(hazards).forEach((seg) => {
         L.polyline(seg.coords, {
           color: '#f43f5e',
           weight: 4,
@@ -191,7 +137,6 @@ export default function SwarmMapInner({
       });
     }
 
-    // 3. Planned Routes
     if (layers.routes) {
       orders
         .filter((o) => o.status === 'in_transit' || o.status === 'pending_approval')
@@ -210,12 +155,10 @@ export default function SwarmMapInner({
         });
     }
 
-    // 4. Depots, Warehouses, Hospitals & Shelters
     facilities.forEach((f) => {
       const isShelter = f.kind === 'shelter';
       if (isShelter && !layers.shelters) return;
       if (!isShelter && !layers.depots) return;
-
       const bg = !f.operational
         ? '#64748b'
         : f.kind === 'hospital'
@@ -223,36 +166,26 @@ export default function SwarmMapInner({
           : f.kind === 'shelter'
             ? '#f59e0b'
             : '#10b981';
-
-      const letter =
-        f.kind === 'hospital' ? 'H' : f.kind === 'shelter' ? 'S' : 'D';
-
+      const letter = f.kind === 'hospital' ? 'H' : f.kind === 'shelter' ? 'S' : 'D';
       const icon = L.divIcon({
         className: 'hive-fac-icon',
         html: `<div style="width:24px;height:24px;border-radius:7px;background:${bg};color:white;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.45);opacity:${f.operational ? 1 : 0.5};">${letter}</div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
-
-      L.marker([f.lat, f.lng], { icon })
+      L.marker([f.lat, f.lng], { icon, alt: `${f.name} (${f.kind})` })
         .bindPopup(
           `<strong>${f.name}</strong><br/>Type: ${f.kind.toUpperCase()} ${f.operational ? '' : '(OFFLINE)'}<br/>Water: ${Math.round(f.stock.water)} | Food: ${Math.round(f.stock.food)} | Med: ${Math.round(f.stock.medicine)}`
         )
         .addTo(group);
     });
 
-    // 5. SOS Pins (color by urgency)
     if (layers.sos) {
       sosRequests
         .filter((s) => s.createdTick <= tick && s.status !== 'fulfilled')
         .forEach((s) => {
           const color =
-            s.urgencyScore >= 75
-              ? '#f43f5e'
-              : s.urgencyScore >= 55
-                ? '#f59e0b'
-                : '#38bdf8';
-
+            s.urgencyScore >= 75 ? '#f43f5e' : s.urgencyScore >= 55 ? '#f59e0b' : '#38bdf8';
           L.circleMarker([s.lat, s.lng], {
             radius: s.urgencyScore >= 75 ? 8 : 6,
             color: '#ffffff',
@@ -267,19 +200,20 @@ export default function SwarmMapInner({
         });
     }
 
-    // 6. Animated Vehicles
     if (layers.vehicles) {
       vehicles.forEach((v) => {
-        const bg = vehicleColor(v.type, v.status);
-        const activeRing = v.status === 'en_route' ? 'box-shadow:0 0 0 4px rgba(236,72,153,0.35),0 2px 8px rgba(0,0,0,0.5);' : 'box-shadow:0 2px 6px rgba(0,0,0,0.45);';
+        const bg = getVehicleColor(v.type, v.status);
+        const activeRing =
+          v.status === 'en_route'
+            ? 'box-shadow:0 0 0 4px rgba(236,72,153,0.35),0 2px 8px rgba(0,0,0,0.5);'
+            : 'box-shadow:0 2px 6px rgba(0,0,0,0.45);';
         const icon = L.divIcon({
           className: 'hive-veh-icon',
-          html: `<div style="width:22px;height:22px;border-radius:999px;background:${bg};color:white;font-weight:800;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;${activeRing}">${vehicleTag(v.type)}</div>`,
+          html: `<div style="width:22px;height:22px;border-radius:999px;background:${bg};color:white;font-weight:800;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;${activeRing}">${getVehicleTag(v.type)}</div>`,
           iconSize: [22, 22],
           iconAnchor: [11, 11],
         });
-
-        L.marker([v.lat, v.lng], { icon })
+        L.marker([v.lat, v.lng], { icon, alt: `${v.callsign} ${v.type}` })
           .bindPopup(
             `<strong>${v.callsign}</strong> (${v.type.toUpperCase()})<br/>Driver: ${v.driverName}<br/>Status: ${v.status.replace('_', ' ')} | Fuel: ${Math.round(v.fuelPct)}%${v.etaMinutes ? `<br/>ETA: ${v.etaMinutes} min` : ''}`
           )
@@ -291,9 +225,9 @@ export default function SwarmMapInner({
   return (
     <div
       ref={containerRef}
+      role="region"
+      aria-label="Interactive Disaster and Logistics Swarm Map"
       className={`w-full ${heightClass} rounded-xl overflow-hidden bg-slate-900 relative`}
-      aria-label="Interactive Disaster & Logistics Swarm Map"
     />
   );
 }
-

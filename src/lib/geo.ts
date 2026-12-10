@@ -1,5 +1,11 @@
 import { HazardPolygon, LatLng, RoadNode } from '@/types/swarm';
 
+/**
+ * Computes the great-circle distance in kilometers between two geographic coordinates.
+ * @param a Origin `[lat, lng]` coordinate.
+ * @param b Destination `[lat, lng]` coordinate.
+ * @returns Distance in kilometers.
+ */
 export function haversineKm(a: LatLng, b: LatLng): number {
   const R = 6371;
   const dLat = ((b[0] - a[0]) * Math.PI) / 180;
@@ -16,7 +22,12 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 }
 
 /**
- * Converts a radius in km around a center coordinate into an organic polygon.
+ * Converts a radius in kilometers around a center coordinate into an organic polygon ring.
+ * @param center Polygon center `[lat, lng]`.
+ * @param radiusKm Mean radius in kilometers.
+ * @param points Number of polygon vertices.
+ * @param seedOffset Deterministic seed offset for natural boundary variation.
+ * @returns Array of `[lat, lng]` vertices.
  */
 export function buildPolygonVertices(
   center: LatLng,
@@ -40,11 +51,26 @@ export function buildPolygonVertices(
   return vertices;
 }
 
+/**
+ * Checks whether a coordinate lies within an active hazard's radius plus an optional safety margin.
+ * @param point Target `[lat, lng]`.
+ * @param hazard Hazard polygon descriptor.
+ * @param marginKm Extra safety buffer in kilometers.
+ * @returns True if point is inside or within the hazard margin.
+ */
 export function pointNearHazard(point: LatLng, hazard: HazardPolygon, marginKm = 0): boolean {
   if (!hazard.active) return false;
   return haversineKm(point, hazard.center) <= hazard.radiusKm + marginKm;
 }
 
+/**
+ * Samples along a line segment to determine whether it intersects an active hazard polygon.
+ * @param a Segment start `[lat, lng]`.
+ * @param b Segment end `[lat, lng]`.
+ * @param hazard Active hazard descriptor.
+ * @param marginKm Safety buffer in kilometers.
+ * @returns True if any sampled point along the segment intersects the hazard.
+ */
 export function segmentIntersectsHazard(
   a: LatLng,
   b: LatLng,
@@ -63,6 +89,12 @@ export function segmentIntersectsHazard(
   return false;
 }
 
+/**
+ * Finds the nearest road-graph node to an arbitrary coordinate.
+ * @param point Target `[lat, lng]`.
+ * @param nodes Road network nodes.
+ * @returns Closest `RoadNode`.
+ */
 export function findNearestRoadNode(point: LatLng, nodes: RoadNode[]): RoadNode {
   let best = nodes[0];
   let bestDist = Infinity;
@@ -75,4 +107,3 @@ export function findNearestRoadNode(point: LatLng, nodes: RoadNode[]): RoadNode 
   }
   return best;
 }
-

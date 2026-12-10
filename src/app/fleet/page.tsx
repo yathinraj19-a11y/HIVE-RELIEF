@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Fuel, Navigation, Phone, Truck, UserCheck } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
+import { driverCheckInSchema } from '@/lib/validation';
 import { useSwarmStore } from '@/store/useSwarmStore';
 import { VehicleType } from '@/types/swarm';
 
@@ -10,6 +11,7 @@ export default function FleetPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | VehicleType>('all');
   const [selectedId, setSelectedId] = useState<string>('veh-1');
   const [checkInNote, setCheckInNote] = useState('');
+  const [checkInError, setCheckInError] = useState<string | null>(null);
   const [playbackIdx, setPlaybackIdx] = useState(0);
 
   const vehicles = useSwarmStore((s) => s.vehicles);
@@ -142,20 +144,36 @@ export default function FleetPage() {
             <input
               value={checkInNote}
               onChange={(e) => setCheckInNote(e.target.value)}
+              aria-label="Driver road condition note"
               placeholder="Road condition note (e.g. 'Bridge clear, proceeding')"
               className="w-full min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 text-xs"
             />
+            {checkInError && (
+              <p role="alert" className="text-[11px] text-rose-500">
+                {checkInError}
+              </p>
+            )}
             <div className="flex gap-2">
               <Button
                 size="sm"
                 variant="primary"
                 className="flex-1"
                 onClick={() => {
-                  driverCheckIn(selected.id, Math.min(100, Math.round(selected.fuelPct)), checkInNote);
+                  const parsed = driverCheckInSchema.safeParse({
+                    vehicleId: selected.id,
+                    fuelPct: Math.min(100, Math.round(selected.fuelPct)),
+                    note: checkInNote,
+                  });
+                  if (!parsed.success) {
+                    setCheckInError(parsed.error.issues[0]?.message ?? 'Invalid check-in input');
+                    return;
+                  }
+                  setCheckInError(null);
+                  driverCheckIn(parsed.data.vehicleId, parsed.data.fuelPct, parsed.data.note);
                   setCheckInNote('');
                 }}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" /> Submit Check-In
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Submit Check-In
               </Button>
               <Button
                 size="sm"
