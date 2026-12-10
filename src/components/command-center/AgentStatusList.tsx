@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { Bot } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
 import { AgentState, AgentStatus } from '@/types/swarm';

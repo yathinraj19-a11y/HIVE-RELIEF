@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertTriangle, Boxes, Clock, PackageCheck, RefreshCw } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
@@ -20,6 +20,9 @@ function runwayHours(stock: number, dailyBurn: number): number {
   return Math.round(stock / burnHr);
 }
 
+/**
+ * Supply & Inventory page displaying depletion runway heatmaps and automated restock orders.
+ */
 export default function InventoryPage() {
   const [kindFilter, setKindFilter] = useState<'all' | FacilityKind>('all');
   const facilities = useSwarmStore((s) => s.facilities);

@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
 import { AlertTriangle, Check, ShieldAlert, X } from 'lucide-react';
 import { Badge, Button } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
 
+/**
+ * Human-in-the-Loop modal prompting the Commander to approve or reject high-risk dispatches.
+ */
 export function ApprovalModal() {
   const orders = useSwarmStore((s) => s.orders);
   const approveOrder = useSwarmStore((s) => s.approveOrder);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -21,6 +21,9 @@ import { SCENARIO_PRESETS } from '@/data/scenarios';
 import { startScriptedDemo } from '@/lib/demoRunner';
 import { useSwarmStore } from '@/store/useSwarmStore';
 
+/**
+ * Keyboard-accessible Command Palette (`Ctrl/Cmd+K`) for rapid navigation and Swarm actions.
+ */
 export function CommandPalette() {
   const router = useRouter();
   const open = useSwarmStore((s) => s.commandPaletteOpen);

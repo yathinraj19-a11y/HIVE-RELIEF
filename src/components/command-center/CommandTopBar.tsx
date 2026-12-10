@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { CloudRain, Download, FileText, Mic, MicOff, Play, Share2, Zap } from 'lucide-react';
 import { Button, Card } from '@/components/ui/primitives';
 import { SCENARIO_PRESETS } from '@/data/scenarios';

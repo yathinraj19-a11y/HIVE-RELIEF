@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, Bot, Cpu, MessageSquare, Sparkles } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
 import { AgentId } from '@/types/swarm';
 
+/**
+ * Swarm Intelligence Architecture page inspecting the 6-agent pipeline and live message flow.
+ */
 export default function AgentsArchitecturePage() {
   const [selectedAgent, setSelectedAgent] = useState<'all' | AgentId>('all');
   const agents = useSwarmStore((s) => s.agents);

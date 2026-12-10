@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { MessageSquare, Sparkles } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';
 import { DecisionExplanation, SwarmDebateMessage } from '@/types/swarm';

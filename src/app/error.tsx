@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Button, Card } from '@/components/ui/primitives';
 
+/**
+ * Global Next.js error boundary providing safe recovery for the operations grid.
+ */
 export default function GlobalError({
   error,
   reset,

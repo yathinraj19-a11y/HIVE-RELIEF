@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FlaskConical, MousePointerClick, RotateCcw, ShieldAlert, Truck, Warehouse } from 'lucide-react';
 import { SwarmMap } from '@/components/SwarmMap';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { useSwarmStore } from '@/store/useSwarmStore';
 import { DisasterType, LatLng } from '@/types/swarm';
 
+/**
+ * Interactive What-If Simulator allowing users to drop hazards or disable assets and compare metrics.
+ */
 export default function WhatIfSimulatorPage() {
   const [hazardType, setHazardType] = useState<DisasterType>('flood');
   const [radiusKm, setRadiusKm] = useState(1.6);

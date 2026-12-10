@@ -1,3 +1,4 @@
+import { haversineKm } from '@/lib/geo';
 import { RoadEdge, RoadNode } from '@/types/swarm';
 
 export const ROAD_NODES: RoadNode[] = [
@@ -49,21 +50,6 @@ export const ROAD_NODES: RoadNode[] = [
   { id: 'n-ecity', name: 'Electronic City Phase 1', lat: 12.852, lng: 77.660 },
   { id: 'n-bannerghatta', name: 'Bannerghatta Perimeter', lat: 12.868, lng: 77.593 },
 ];
-
-function haversineKm(a: RoadNode, b: RoadNode): number {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const s1 = Math.sin(dLat / 2);
-  const s2 = Math.sin(dLng / 2);
-  const q =
-    s1 * s1 +
-    Math.cos((a.lat * Math.PI) / 180) *
-      Math.cos((b.lat * Math.PI) / 180) *
-      s2 *
-      s2;
-  return Number((2 * R * Math.asin(Math.sqrt(q))).toFixed(2));
-}
 
 const nodeMap = new Map(ROAD_NODES.map((n) => [n.id, n]));
 
@@ -151,7 +137,7 @@ export const ROAD_EDGES: RoadEdge[] = EDGE_DEFS.map(([from, to, roadType, baseSp
     id: `edge-${idx + 1}`,
     from,
     to,
-    distanceKm: haversineKm(a, b),
+    distanceKm: Number(haversineKm([a.lat, a.lng], [b.lat, b.lng]).toFixed(2)),
     baseSpeedKmh,
     roadType,
   };

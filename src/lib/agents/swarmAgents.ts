@@ -5,11 +5,5 @@ export {
   inventoryScout,
   needsTriage,
   formatSimulationTime,
-  type SwarmAgent,
 } from './sensingAgents';
-export {
-  runSwarmCycle,
-  categoryToSupply,
-  type SwarmCycleInput,
-  type SwarmCycleOutput,
-} from './orchestratorAgent';
+export { runSwarmCycle } from './orchestratorAgent';

@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, Fuel, Navigation, Phone, Truck, UserCheck } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { driverCheckInSchema } from '@/lib/validation';
 import { useSwarmStore } from '@/store/useSwarmStore';
 import { VehicleType } from '@/types/swarm';
 
+/**
+ * Multi-modal Fleet Telemetry page with route playback and Field Driver check-ins.
+ */
 export default function FleetPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | VehicleType>('all');
   const [selectedId, setSelectedId] = useState<string>('veh-1');

@@ -12,6 +12,9 @@ const SwarmMapInner = dynamic(() => import('./SwarmMapInner'), {
   ),
 });
 
+/**
+ * SSR-safe dynamic wrapper for the interactive Leaflet `SwarmMapInner` component.
+ */
 export function SwarmMap(props: {
   heightClass?: string;
   onMapClick?: (latlng: LatLng) => void;

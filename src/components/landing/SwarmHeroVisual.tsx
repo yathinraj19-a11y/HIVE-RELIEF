@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Boxes, CloudRain, Navigation, Truck, Users } from 'lucide-react';
 import { Badge, Card } from '@/components/ui/primitives';

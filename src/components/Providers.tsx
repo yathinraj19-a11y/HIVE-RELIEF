@@ -15,6 +15,10 @@ function subscribeOnlineStatus(callback: () => void) {
   };
 }
 
+/**
+ * Client-side application shell provider handling theme sync, PWA registration,
+ * simulation tick intervals, global shortcuts, and offline SOS synchronization.
+ */
 export function Providers({ children }: { children: React.ReactNode }) {
   const theme = useSwarmStore((s) => s.theme);
   const isPlaying = useSwarmStore((s) => s.isPlaying);

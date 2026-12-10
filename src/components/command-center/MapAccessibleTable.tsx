@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
 import { Badge, Card } from '@/components/ui/primitives';
+import { describeUrgency } from '@/lib/urgency';
 import { HazardPolygon, SOSRequest, Vehicle } from '@/types/swarm';
 
 interface MapAccessibleTableProps {
@@ -9,12 +9,6 @@ interface MapAccessibleTableProps {
   sosRequests: SOSRequest[];
   vehicles: Vehicle[];
   tick: number;
-}
-
-function urgencyBadge(score: number) {
-  if (score >= 75) return { variant: 'critical' as const, label: `▲ CRITICAL (${score})` };
-  if (score >= 55) return { variant: 'warning' as const, label: `◆ ELEVATED (${score})` };
-  return { variant: 'info' as const, label: `● STANDARD (${score})` };
 }
 
 /**
@@ -98,7 +92,7 @@ export function MapAccessibleTable({
           </thead>
           <tbody>
             {activeSos.map((s) => {
-              const badge = urgencyBadge(s.urgencyScore);
+              const badge = describeUrgency(s.urgencyScore);
               return (
                 <tr key={s.id} className="border-b border-slate-200/60 dark:border-slate-800/60">
                   <td className="py-2 pr-3 font-semibold">
@@ -107,7 +101,7 @@ export function MapAccessibleTable({
                   <td className="py-2 px-2 uppercase">{s.category}</td>
                   <td className="py-2 px-2 font-mono-code">{s.peopleCount}</td>
                   <td className="py-2 px-2">
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    <Badge variant={badge.variant}>{badge.markerText}</Badge>
                   </td>
                   <td className="py-2 px-2 capitalize">{s.status.replace('_', ' ')}</td>
                 </tr>

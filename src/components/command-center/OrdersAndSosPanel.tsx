@@ -1,15 +1,9 @@
 'use client';
 
-import React from 'react';
 import { AlertTriangle, Boxes, Truck } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/primitives';
+import { describeUrgency } from '@/lib/urgency';
 import { DecisionExplanation, ReliefOrder, RestockOrder, SOSRequest, Vehicle } from '@/types/swarm';
-
-function urgencyMarker(score: number): string {
-  if (score >= 75) return `▲ CRITICAL (${score})`;
-  if (score >= 55) return `◆ ELEVATED (${score})`;
-  return `● STANDARD (${score})`;
-}
 
 interface OrdersAndSosPanelProps {
   orders: ReliefOrder[];
@@ -122,7 +116,7 @@ export function OrdersAndSosPanel({
             >
               <div className="min-w-0">
                 <div className="font-bold truncate">
-                  {sos.id} ({sos.category}) • {urgencyMarker(sos.urgencyScore)}
+                  {sos.id} ({sos.category}) • {describeUrgency(sos.urgencyScore).markerText}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
                   {sos.citizenName} • {sos.peopleCount} ppl ({sos.vulnerableCount} vuln.)

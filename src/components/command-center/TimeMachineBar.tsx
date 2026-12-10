@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { Button, Card } from '@/components/ui/primitives';
 

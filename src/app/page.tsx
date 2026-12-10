@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -54,6 +53,9 @@ const PIPELINE_STEPS = [
   },
 ];
 
+/**
+ * Landing page introducing HIVE RELIEF, live metrics ticker, and quick-launch CTAs.
+ */
 export default function LandingPage() {
   const router = useRouter();
   const metrics = useSwarmStore((s) => s.metrics);

@@ -1,3 +1,5 @@
+import { DETERMINISTIC_MODEL_ID, GEMINI_MODEL_ID } from '@/lib/constants';
+import { getErrorMessage } from '@/lib/errors';
 import { AgentId } from '@/types/swarm';
 
 export interface ReasoningInput {
@@ -11,12 +13,15 @@ export interface ReasoningOutput {
   text: string;
   llmPowered: boolean;
   modelUsed: string;
+  fallbackReason?: string;
 }
 
 /**
  * Pluggable LLM reasoning client.
- * Tries /api/agent-reason when enabled; always guarantees instant deterministic fallback
- * so the platform operates 100% reliably with zero external API keys.
+ * Queries `/api/agent-reason` when enabled and guarantees deterministic fallback
+ * with typed error metadata so the platform operates reliably with zero API keys.
+ * @param input Agent identifier, telemetry context, and deterministic fallback copy.
+ * @returns Reasoning text, provenance flag, and model identifier.
  */
 export async function generateAgentReasoning(input: ReasoningInput): Promise<ReasoningOutput> {
   try {
@@ -30,23 +35,30 @@ export async function generateAgentReasoning(input: ReasoningInput): Promise<Rea
       }),
     });
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as {
+        llmAvailable?: boolean;
+        reasoning?: string | null;
+        model?: string;
+      };
       if (data.llmAvailable && data.reasoning) {
         return {
           text: data.reasoning,
           llmPowered: true,
-          modelUsed: data.model ?? 'gemini-2.0-flash',
+          modelUsed: data.model ?? GEMINI_MODEL_ID,
         };
       }
     }
-  } catch {
-    // Silent fallback to deterministic engine
+    return {
+      text: input.fallbackText,
+      llmPowered: false,
+      modelUsed: DETERMINISTIC_MODEL_ID,
+    };
+  } catch (err: unknown) {
+    return {
+      text: input.fallbackText,
+      llmPowered: false,
+      modelUsed: DETERMINISTIC_MODEL_ID,
+      fallbackReason: getErrorMessage(err, 'LLM endpoint unreachable'),
+    };
   }
-
-  return {
-    text: input.fallbackText,
-    llmPowered: false,
-    modelUsed: 'deterministic-swarm-v2',
-  };
 }
-

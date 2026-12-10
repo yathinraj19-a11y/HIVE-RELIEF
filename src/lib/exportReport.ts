@@ -1,6 +1,9 @@
 import { jsPDF } from 'jspdf';
 import { Facility, ReliefOrder, SOSRequest, SwarmMetrics, Vehicle } from '@/types/swarm';
 
+/**
+ * Exports active relief orders and SOS queue events as a downloadable CSV report.
+ */
 export function exportIncidentCsv(
   scenarioName: string,
   tick: number,
@@ -52,6 +55,9 @@ export function exportIncidentCsv(
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Generates and downloads a formatted PDF incident summary using `jspdf`.
+ */
 export function exportIncidentPdf(
   scenarioName: string,
   tick: number,
